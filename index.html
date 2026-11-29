@@ -54,7 +54,7 @@
     background: rgba(11, 19, 43, 0.96);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
-    padding: 7px 9px 7px;
+    padding: 7px 8px 7px;
   }
   .header-top {
     max-width: 780px;
@@ -66,7 +66,7 @@
   }
   h1 {
     margin: 0;
-    font-size: 13.5px;
+    font-size: 14.5px;
     font-weight: 900;
     color: var(--gold);
     letter-spacing: 0.01em;
@@ -77,13 +77,13 @@
   .header-right {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     flex-shrink: 0;
   }
   .undo-btn {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
-    padding: 5px 8px;
+    padding: 6px 10px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(56, 189, 248, 0.55);
@@ -138,10 +138,11 @@
   }
   @media (max-width: 380px) {
     .tab-btn { font-size: 10.5px; padding: 7px 1px; }
-    h1 { font-size: 12.5px; }
+    h1 { font-size: 13px; }
+    .header-right { gap: 4px; }
     .undo-btn, .header-timer-badge, .header-jump-btn, .header-mini-badge {
-      font-size: 10.5px;
-      padding: 4px 6px;
+      font-size: 11px;
+      padding: 5px 7px;
     }
   }
   .tab-btn.active {
@@ -750,11 +751,11 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   .header-mini-badge {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     background: var(--surface-2);
     color: var(--text);
-    padding: 5px 8px;
+    padding: 6px 10px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -855,6 +856,10 @@
   .recovery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   @media (min-width: 560px) { .recovery-grid { grid-template-columns: repeat(3, 1fr); } }
   .rec-part-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .rec-days-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+  @media (min-width: 520px) { .rec-days-grid { grid-template-columns: repeat(3, 1fr); } }
+  .rec-days-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .rec-days-item select { width: auto; min-width: 74px; padding: 5px 8px; font-size: 12px; font-weight: 800; text-align: center; }
   .rec-part-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .status-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
   .status-badge.recovering { background: var(--amber-bg); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.5); }
@@ -1596,12 +1601,12 @@
 
   /* v7: ヘッダー経過時間・進行中ジャンプ・ネガティブ重視・背中グリップ・ダンベル片方・完了種目隠し・AIアドバイス */
   .header-timer-badge {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     background: var(--surface-2);
     color: var(--text-muted);
-    padding: 5px 8px;
+    padding: 6px 10px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -1616,9 +1621,9 @@
     box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
   }
   .header-jump-btn {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
-    padding: 5px 8px;
+    padding: 6px 10px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(250, 204, 21, 0.55);
@@ -1831,7 +1836,7 @@
 <!-- Sticky Header -->
 <header>
   <div class="header-top">
-    <h1>IronFlow</h1>
+    <h1>⚡ IronFlow</h1>
     <div class="header-right">
       <button class="undo-btn" id="btnUndo" disabled title="直前の操作を元に戻す">戻す</button>
       <button class="header-timer-badge" id="btnHeaderSessionTimer" title="タップで経過時間の開始/停止">⏱ 00:00</button>
@@ -2315,8 +2320,18 @@
     <!-- 部位別回復ステータス -->
     <div class="card-box">
       <h2>🔋 部位別 回復ステータス</h2>
-      <p class="note">大筋群（胸・背中・足）は48〜72時間、小筋群（肩・腕・腹筋）は24〜48時間の回復を目安に判定します。</p>
+      <p class="note">各部位の回復目安日数をもとに判定します。下の「⚙ 回復日数を変更」から自分の体感に合わせて個別設定できます。</p>
       <div class="recovery-grid" id="recoveryGrid"></div>
+      <details class="acc-card" id="recoverySettingsDetails" style="margin-top:10px;margin-bottom:0;background:var(--bg);">
+        <summary style="padding:10px 12px;font-size:13px;">
+          <span>⚙ 部位別の回復日数を変更</span>
+          <span class="meta-badge">1〜7日で個別設定</span>
+        </summary>
+        <div class="acc-body" style="padding:10px;">
+          <div class="rec-days-grid" id="recoveryDaysConfigGrid"></div>
+          <button class="action-btn btn-secondary btn-small" id="btnResetRecoveryDays" type="button">初期値に戻す（大筋群2日 / 小筋群1日）</button>
+        </div>
+      </details>
     </div>
 
     <!-- 次回筋トレ予定・リマインド設定（v6: 24時間表記＆カレンダー連携強化） -->
@@ -2383,6 +2398,9 @@
         <span class="part-tag abs" id="latestLbmBadge">LBM: - kg</span>
       </h2>
       <p class="note">最新の体重はトレーニング推奨重量の自動計算へ即時反映されます。</p>
+      <button class="action-btn btn-purple" id="btnScanBodyPhoto" type="button" style="margin-bottom:8px;">📷 写真から自動入力（InBody等）</button>
+      <input type="file" id="inpBmPhoto" accept="image/*" style="display:none;">
+      <p class="note" id="bmPhotoStatus" style="display:none;color:#ddd6fe;margin-top:-2px;margin-bottom:10px;"></p>
       <div class="form-row-3">
         <div class="form-group">
           <label class="field-label" for="inpBmDate">記録日</label>
@@ -3140,6 +3158,7 @@ function createDefaultState() {
     deloadMode: false,
     hideDoneEntries: true,
     plateBarWeight: 20,
+    recoveryDays: { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 },
     aiConfig: { apiKey: "", model: "gemini-3.5-flash" },
     aiAdvice: {},
     lastBackupAt: null,
@@ -3200,6 +3219,15 @@ function loadState() {
         if (typeof appState.deloadMode !== "boolean") appState.deloadMode = false;
         if (typeof appState.hideDoneEntries !== "boolean") appState.hideDoneEntries = true;
         if (typeof appState.plateBarWeight !== "number") appState.plateBarWeight = 20;
+        if (!appState.recoveryDays || typeof appState.recoveryDays !== "object") {
+          appState.recoveryDays = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
+        } else {
+          const defRD = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
+          PART_KEYS.forEach(pk => {
+            const v = Number(appState.recoveryDays[pk]);
+            appState.recoveryDays[pk] = (v >= 1 && v <= 7) ? Math.round(v) : defRD[pk];
+          });
+        }
         if (!appState.aiConfig) appState.aiConfig = { apiKey: "", model: "gemini-3.5-flash" };
         if (["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.8-pro"].includes(appState.aiConfig.model)) {
           appState.aiConfig.model = "gemini-3.5-flash";
@@ -3826,6 +3854,154 @@ async function callGeminiApi(promptText) {
       return await callGeminiApiSingle(promptText, "gemini-3.5-flash", key);
     }
     throw err;
+  }
+}
+
+async function callGeminiApiWithImageSingle(promptText, base64Data, mimeType, model, key) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{
+        parts: [
+          { text: promptText },
+          { inlineData: { mimeType: mimeType || "image/jpeg", data: base64Data } }
+        ]
+      }]
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `APIエラー (${res.status})`);
+  }
+  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim();
+  if (!text) throw new Error("AIからの応答が空でした");
+  return text;
+}
+
+async function callGeminiApiWithImage(promptText, base64Data, mimeType) {
+  const key = (appState.aiConfig?.apiKey || "").trim();
+  const primaryModel = appState.aiConfig?.model || "gemini-3.5-flash";
+  if (!key) throw new Error("Gemini APIキーが未設定です。下の「🤖 AIメモ分析設定」でAPIキーを登録してください。");
+  try {
+    return await callGeminiApiWithImageSingle(promptText, base64Data, mimeType, primaryModel, key);
+  } catch (err) {
+    const msg = String(err.message || "");
+    if (primaryModel !== "gemini-3.5-flash" && /high demand|503|429|overloaded|try again/i.test(msg)) {
+      return await callGeminiApiWithImageSingle(promptText, base64Data, mimeType, "gemini-3.5-flash", key);
+    }
+    throw err;
+  }
+}
+
+function resizeImageFileToBase64(file, maxSide = 1280, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("画像データの解析に失敗しました"));
+      img.onload = () => {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve({ base64: dataUrl.split(",")[1], mimeType: "image/jpeg" });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleBodyPhotoImport(file) {
+  const btn = document.getElementById("btnScanBodyPhoto");
+  const statusEl = document.getElementById("bmPhotoStatus");
+  if (!(appState.aiConfig?.apiKey || "").trim()) {
+    if (statusEl) {
+      statusEl.style.display = "block";
+      statusEl.textContent = "⚠ Gemini APIキーが未設定です。このタブ下部の「🤖 AIメモ分析設定」でAPIキーを保存してからお試しください。";
+    }
+    showToast("Gemini APIキーを先に設定してください", "error");
+    return;
+  }
+
+  btn.disabled = true;
+  if (statusEl) {
+    statusEl.style.display = "block";
+    statusEl.textContent = "⏳ 写真を読み取り中（InBody等の数値をAI解析しています）…";
+  }
+
+  try {
+    const { base64, mimeType } = await resizeImageFileToBase64(file, 1280, 0.85);
+    const prompt = [
+      "この画像はInBodyや体組成計の測定結果シート、または体組成アプリの画面です。",
+      "読み取れる数値を以下のJSON形式のみで返してください。マークダウン記法や説明文は一切不要です。",
+      "{",
+      '  "date": "YYYY-MM-DD（シートに測定日があれば。無ければnull）",',
+      '  "weight": 体重kgの数値またはnull,',
+      '  "bodyFat": 体脂肪率%の数値またはnull,',
+      '  "chest": 胸囲cmの数値またはnull,',
+      '  "waist": ウエスト・腹囲cmの数値またはnull,',
+      '  "arm": 腕周りcmの数値またはnull,',
+      '  "thigh": 太ももcmの数値またはnull,',
+      '  "memo": "骨格筋量・基礎代謝・InBody点数・内臓脂肪レベル・BMIなど専用欄以外の有益な数値を1行で簡潔に要約（無ければ空文字）"',
+      "}"
+    ].join("\n");
+
+    const raw = await callGeminiApiWithImage(prompt, base64, mimeType);
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("測定データのJSON抽出に失敗しました");
+    const parsed = JSON.parse(jsonMatch[0]);
+
+    const filled = [];
+    if (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
+      document.getElementById("inpBmDate").value = parsed.date;
+      filled.push(`日付:${parsed.date}`);
+    } else if (!document.getElementById("inpBmDate").value) {
+      document.getElementById("inpBmDate").value = todayStr();
+    }
+    const setNum = (id, val, label) => {
+      const n = Number(val);
+      if (val !== null && val !== undefined && val !== "" && !isNaN(n) && n > 0) {
+        document.getElementById(id).value = Math.round(n * 10) / 10;
+        filled.push(`${label}:${Math.round(n * 10) / 10}`);
+      }
+    };
+    setNum("inpBmWeight", parsed.weight, "体重");
+    setNum("inpBmFat", parsed.bodyFat, "体脂肪率");
+    setNum("inpBmChest", parsed.chest, "胸囲");
+    setNum("inpBmWaist", parsed.waist, "ウエスト");
+    setNum("inpBmArm", parsed.arm, "腕周り");
+    setNum("inpBmThigh", parsed.thigh, "太もも");
+    if (parsed.memo && String(parsed.memo).trim()) {
+      document.getElementById("inpBmMemo").value = String(parsed.memo).trim();
+      filled.push("メモ");
+    }
+
+    if (filled.length === 0) {
+      throw new Error("画像から体組成の数値を読み取れませんでした。ピントを合わせて再度お試しください。");
+    }
+    if (statusEl) {
+      statusEl.textContent = `✅ 読み取り完了（${filled.join(" / ")}）— 内容を確認して下の「＋ 体組成・サイズを記録する」を押してください。`;
+    }
+    showToast("📷 写真から数値を自動入力しました！内容を確認して保存してください");
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.display = "block";
+      statusEl.textContent = `❌ 読み取りエラー: ${err.message}`;
+    }
+    showToast(err.message || "写真の読み取りに失敗しました", "error");
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -6190,6 +6366,12 @@ function renderRecentHistory() {
 // =========================================================================
 // TAB 4: リマインド
 // =========================================================================
+function getPartRecoveryDays(partKey) {
+  const saved = Number(appState.recoveryDays?.[partKey]);
+  if (saved >= 1 && saved <= 7) return Math.round(saved);
+  return Math.max(1, Math.round(((PARTS[partKey]?.recMinH) || 48) / 24));
+}
+
 function getPartRecoveryInfo() {
   const today = todayStr(), lastDateByPart = {};
   Object.keys(appState.workouts).sort((a, b) => b.localeCompare(a)).forEach(d => {
@@ -6197,18 +6379,51 @@ function getPartRecoveryInfo() {
   });
   return PART_KEYS.map(pk => {
     const p = PARTS[pk], lastD = lastDateByPart[pk] || null;
-    if (!lastD) return { part: pk, label: p.label, lastDate: null, hours: null, status: "none", statusText: "未実施", recText: "いつでもOK" };
+    const recDays = getPartRecoveryDays(pk);
+    const recMinH = recDays * 24;
+    const overdueH = (recDays + 4) * 24;
+    if (!lastD) return { part: pk, label: p.label, lastDate: null, hours: null, recDays, recMinH, status: "none", statusText: "未実施", recText: "いつでもOK" };
     const days = diffDays(today, lastD), hours = Math.max(0, days * 24);
-    if (hours < p.recMinH) return { part: pk, label: p.label, lastDate: lastD, hours, status: "recovering", statusText: "回復中", recText: `残り約${p.recMinH - hours}h` };
-    if (hours <= 144) return { part: pk, label: p.label, lastDate: lastD, hours, status: "ready", statusText: "推奨！", recText: `${days}日経過` };
-    return { part: pk, label: p.label, lastDate: lastD, hours, status: "overdue", statusText: "間隔空き", recText: `${days}日経過` };
+    if (hours < recMinH) {
+      const remH = recMinH - hours;
+      const remTxt = remH >= 48 ? `残り約${Math.ceil(remH / 24)}日` : `残り約${remH}h`;
+      return { part: pk, label: p.label, lastDate: lastD, hours, recDays, recMinH, status: "recovering", statusText: "回復中", recText: remTxt };
+    }
+    if (hours <= overdueH) return { part: pk, label: p.label, lastDate: lastD, hours, recDays, recMinH, status: "ready", statusText: "推奨！", recText: `${days}日経過` };
+    return { part: pk, label: p.label, lastDate: lastD, hours, recDays, recMinH, status: "overdue", statusText: "間隔空き", recText: `${days}日経過` };
+  });
+}
+
+function renderRecoveryDaysConfig() {
+  const grid = document.getElementById("recoveryDaysConfigGrid");
+  if (!grid) return;
+  grid.innerHTML = PART_KEYS.map(pk => {
+    const p = PARTS[pk];
+    const cur = getPartRecoveryDays(pk);
+    const opts = [1, 2, 3, 4, 5, 6, 7].map(d => `<option value="${d}" ${d === cur ? "selected" : ""}>${d}日 (${d * 24}h)</option>`).join("");
+    return `
+      <div class="rec-days-item">
+        <span class="part-tag ${pk}">${p.label}</span>
+        <select data-recdays="${pk}" aria-label="${p.label}の回復日数">${opts}</select>
+      </div>`;
+  }).join("");
+  grid.querySelectorAll("[data-recdays]").forEach(sel => {
+    sel.onchange = () => {
+      const pk = sel.dataset.recdays;
+      const days = Math.max(1, Math.min(7, parseInt(sel.value, 10) || 2));
+      if (!appState.recoveryDays) appState.recoveryDays = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
+      appState.recoveryDays[pk] = days;
+      saveState();
+      renderRemindTab();
+      renderComboRecommend(true);
+      showToast(`${PARTS[pk].label}の回復目安を ${days}日 に変更しました`, "info");
+    };
   });
 }
 
 function renderRemindTab() {
   document.getElementById("recoveryGrid").innerHTML = getPartRecoveryInfo().map(inf => {
-    const p = PARTS[inf.part] || PARTS.chest;
-    const pct = inf.hours === null ? 100 : Math.min(100, Math.round((inf.hours / p.recMinH) * 100));
+    const pct = inf.hours === null ? 100 : Math.min(100, Math.round((inf.hours / inf.recMinH) * 100));
     const barCol = inf.status === "recovering" ? "#f59e0b" : (inf.status === "overdue" ? "#ef4444" : "#22c55e");
     return `
     <div class="rec-part-card">
@@ -6216,11 +6431,15 @@ function renderRemindTab() {
         <span class="part-tag ${inf.part}">${inf.label}</span>
         <span class="status-badge ${inf.status}">${inf.statusText}</span>
       </div>
-      <div style="font-size:12px;font-weight:800;">${inf.lastDate ? `最終: ${inf.lastDate.slice(5)}` : "記録なし"}</div>
+      <div style="font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:4px;">
+        <span>${inf.lastDate ? `最終: ${inf.lastDate.slice(5)}` : "記録なし"}</span>
+        <span style="font-size:10px;color:var(--text-muted);font-weight:700;">目安${inf.recDays}日</span>
+      </div>
       <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${inf.recText}（回復率 ${pct}%）</div>
       <div class="rec-prog-track"><div class="rec-prog-fill" style="width:${pct}%;background:${barCol};"></div></div>
     </div>`;
   }).join("");
+  renderRecoveryDaysConfig();
 
   const rem = appState.reminder;
   document.getElementById("inpRemDate").value = rem.nextDate || "";
@@ -6705,7 +6924,7 @@ function generateWorkoutReportImage(dateStr) {
   ctx.fillStyle = "#e2e8f0";
   const liveDur = getLiveDurationSec(day);
   const durTxt = liveDur ? `   ｜   所要時間 ${formatDurationJa(liveDur)}` : "";
-  ctx.fillText(`${dateStr}${durTxt}   ｜   IronFlow v7.6`, W / 2, 110);
+  ctx.fillText(`${dateStr}${durTxt}   ｜   IronFlow`, W / 2, 110);
 
   // 実施部位バッジ
   const partW = 112, partGap = 14;
@@ -6881,7 +7100,7 @@ function generateWorkoutReportImage(dateStr) {
 
   // フッター
   ctx.textAlign = "center"; ctx.font = `700 17px ${fontBase}`; ctx.fillStyle = "#64748b";
-  ctx.fillText("Generated by IronFlow v7.6", W / 2, H - 28);
+  ctx.fillText("Generated by IronFlow", W / 2, H - 28);
 
   return canvas.toDataURL("image/png");
 }
@@ -7537,6 +7756,25 @@ function initEvents() {
   });
   document.getElementById("btnCopyShareInput").onclick = () => copyTextFallback(buildShareText(activeDate), "txtSharePreview");
 
+  // v7.9: InBody・体組成結果の写真から自動入力
+  document.getElementById("btnScanBodyPhoto").onclick = () => {
+    document.getElementById("inpBmPhoto").click();
+  };
+  document.getElementById("inpBmPhoto").onchange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) handleBodyPhotoImport(file);
+    e.target.value = "";
+  };
+
+  // v7.9: 部位別回復日数の初期値リセット
+  document.getElementById("btnResetRecoveryDays").onclick = () => {
+    appState.recoveryDays = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
+    saveState();
+    renderRemindTab();
+    renderComboRecommend(true);
+    showToast("部位別の回復日数を初期値に戻しました", "info");
+  };
+
   // v3: 体組成・身体サイズ記録＆グラフ切替
   document.getElementById("btnSaveBodyMetric").onclick = () => {
     const date = document.getElementById("inpBmDate").value || todayStr();
@@ -7869,6 +8107,9 @@ function initEvents() {
           if (!appState.aiConfig) appState.aiConfig = { apiKey: "", model: "gemini-3.5-flash" };
           if (!appState.aiAdvice) appState.aiAdvice = {};
           if (!appState.timerOpts) appState.timerOpts = { autoStart: true, alarmMode: "both", alarmRepeats: 3 };
+          if (!appState.recoveryDays || typeof appState.recoveryDays !== "object") {
+            appState.recoveryDays = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
+          }
           saveState(); renderAll(); showToast("バックアップを復元しました！");
         }, "復元する");
       } catch (err) { showToast("JSONの読み込みに失敗しました", "error"); }
