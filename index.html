@@ -54,7 +54,7 @@
     background: rgba(11, 19, 43, 0.96);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
-    padding: 6px 8px 5px;
+    padding: 7px 9px 7px;
   }
   .header-top {
     max-width: 780px;
@@ -62,12 +62,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
   }
   h1 {
     margin: 0;
     font-size: 13.5px;
-    font-weight: 800;
+    font-weight: 900;
     color: var(--gold);
     letter-spacing: 0.01em;
     white-space: nowrap;
@@ -77,13 +77,13 @@
   .header-right {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     flex-shrink: 0;
   }
   .undo-btn {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
-    padding: 3px 6px;
+    padding: 5px 8px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(56, 189, 248, 0.55);
@@ -116,18 +116,18 @@
 
   .tabs {
     max-width: 780px;
-    margin: 5px auto 0;
+    margin: 7px auto 0;
     display: grid;
-    grid-template-columns: 0.7fr 1.05fr 1.25fr 1.0fr 1.15fr;
-    gap: 3px;
+    grid-template-columns: 0.72fr 1.05fr 1.28fr 1.0fr 1.18fr;
+    gap: 4px;
   }
   .tab-btn {
     background: var(--surface);
     color: var(--text-muted);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 5px 2px;
-    font-size: 10.5px;
+    border-radius: 7px;
+    padding: 7.5px 2px;
+    font-size: 11.5px;
     line-height: 1.2;
     font-weight: 700;
     cursor: pointer;
@@ -137,8 +137,12 @@
     transition: all 0.15s;
   }
   @media (max-width: 380px) {
-    .tab-btn { font-size: 9.5px; padding: 5px 1px; }
+    .tab-btn { font-size: 10.5px; padding: 7px 1px; }
     h1 { font-size: 12.5px; }
+    .undo-btn, .header-timer-badge, .header-jump-btn, .header-mini-badge {
+      font-size: 10.5px;
+      padding: 4px 6px;
+    }
   }
   .tab-btn.active {
     background: var(--accent-dark);
@@ -746,11 +750,11 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   .header-mini-badge {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
     background: var(--surface-2);
     color: var(--text);
-    padding: 3px 6px;
+    padding: 5px 8px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -1170,22 +1174,21 @@
   .focus-bar {
     background: linear-gradient(135deg, rgba(2, 132, 199, 0.24), rgba(15, 23, 42, 0.95));
     border: 1px solid rgba(56, 189, 248, 0.55);
-    border-radius: 13px;
-    padding: 9px 12px;
-    margin-bottom: 12px;
+    border-radius: 11px;
+    padding: 7px 11px;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
   .focus-bar.is-focus {
     background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(20, 184, 166, 0.18));
     border-color: var(--green);
   }
-  .focus-bar-info { flex: 1; min-width: 170px; }
-  .focus-bar-title { font-size: 13px; font-weight: 900; color: var(--text); }
-  .focus-bar-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .focus-bar-info { flex: 1; min-width: 0; }
+  .focus-bar-title { font-size: 12.5px; font-weight: 900; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   body.gym-focus-mode .setup-only-card { display: none !important; }
   body.gym-focus-mode .set-check-btn { height: 38px; font-size: 15px; }
@@ -1593,12 +1596,12 @@
 
   /* v7: ヘッダー経過時間・進行中ジャンプ・ネガティブ重視・背中グリップ・ダンベル片方・完了種目隠し・AIアドバイス */
   .header-timer-badge {
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     background: var(--surface-2);
     color: var(--text-muted);
-    padding: 3px 6px;
+    padding: 5px 8px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -1613,9 +1616,9 @@
     box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
   }
   .header-jump-btn {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
-    padding: 3px 6px;
+    padding: 5px 8px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(250, 204, 21, 0.55);
@@ -1828,7 +1831,7 @@
 <!-- Sticky Header -->
 <header>
   <div class="header-top">
-    <h1>⚡ IronFlow</h1>
+    <h1>IronFlow</h1>
     <div class="header-right">
       <button class="undo-btn" id="btnUndo" disabled title="直前の操作を元に戻す">戻す</button>
       <button class="header-timer-badge" id="btnHeaderSessionTimer" title="タップで経過時間の開始/停止">⏱ 00:00</button>
@@ -1852,10 +1855,9 @@
     <!-- ジム集中モード切替バー -->
     <div class="focus-bar" id="focusModeBar">
       <div class="focus-bar-info">
-        <div class="focus-bar-title" id="focusBarTitle">🎯 ジム集中モード：OFF（フル表示）</div>
-        <div class="focus-bar-sub" id="focusBarSub">ONにするとタイマーと今日のメニューだけを表示し片手操作に最適化します</div>
+        <div class="focus-bar-title" id="focusBarTitle">🎯 ジム集中モード：OFF</div>
       </div>
-      <button class="action-btn btn-teal btn-small" id="btnToggleFocusMode" style="margin-bottom:0;">🎯 集中モードON</button>
+      <button class="action-btn btn-teal btn-small" id="btnToggleFocusMode" style="margin-bottom:0;flex-shrink:0;">集中モードON</button>
     </div>
 
     <!-- バックアップ推奨バナー（条件達成時のみ表示） -->
@@ -4714,23 +4716,20 @@ function applyGymFocusModeUI() {
   document.body.classList.toggle("gym-focus-mode", gymFocusMode);
   const bar = document.getElementById("focusModeBar");
   const title = document.getElementById("focusBarTitle");
-  const sub = document.getElementById("focusBarSub");
   const btn = document.getElementById("btnToggleFocusMode");
   const quickAdd = document.getElementById("btnQuickAddFromFocus");
   if (!bar) return;
 
   if (gymFocusMode) {
     bar.classList.add("is-focus");
-    title.textContent = "🎯 ジム集中モード：ON（記録特化中）";
-    sub.textContent = "タイマーと今日のメニューのみ表示中。種目追加時は「解除」を押してください";
-    btn.textContent = "📋 通常表示に戻す";
+    title.textContent = "🎯 ジム集中モード：ON";
+    btn.textContent = "通常表示に戻す";
     btn.className = "action-btn btn-secondary btn-small";
     if (quickAdd) quickAdd.style.display = "inline-block";
   } else {
     bar.classList.remove("is-focus");
-    title.textContent = "🎯 ジム集中モード：OFF（フル表示）";
-    sub.textContent = "ONにするとタイマーと今日のメニューだけを表示し片手操作に最適化します";
-    btn.textContent = "🎯 集中モードON";
+    title.textContent = "🎯 ジム集中モード：OFF";
+    btn.textContent = "集中モードON";
     btn.className = "action-btn btn-teal btn-small";
     if (quickAdd) quickAdd.style.display = "none";
   }
