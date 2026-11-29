@@ -54,7 +54,7 @@
     background: rgba(11, 19, 43, 0.96);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
-    padding: 10px 10px 8px;
+    padding: 6px 8px 5px;
   }
   .header-top {
     max-width: 780px;
@@ -62,29 +62,29 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
   h1 {
     margin: 0;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 800;
     color: var(--gold);
-    letter-spacing: 0.02em;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    letter-spacing: 0.01em;
     white-space: nowrap;
-    flex: 1;
+    flex: 0 0 auto;
+    line-height: 1.2;
   }
   .header-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex-shrink: 0;
   }
   .undo-btn {
     font-size: 10px;
     font-weight: 800;
-    padding: 4px 8px;
+    padding: 3px 6px;
+    line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(56, 189, 248, 0.55);
     background: rgba(56, 189, 248, 0.16);
@@ -116,21 +116,29 @@
 
   .tabs {
     max-width: 780px;
-    margin: 8px auto 0;
+    margin: 5px auto 0;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 4px;
+    grid-template-columns: 0.7fr 1.05fr 1.25fr 1.0fr 1.15fr;
+    gap: 3px;
   }
   .tab-btn {
     background: var(--surface);
     color: var(--text-muted);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 2px;
-    font-size: 11px;
+    border-radius: 6px;
+    padding: 5px 2px;
+    font-size: 10.5px;
+    line-height: 1.2;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     transition: all 0.15s;
+  }
+  @media (max-width: 380px) {
+    .tab-btn { font-size: 9.5px; padding: 5px 1px; }
+    h1 { font-size: 12.5px; }
   }
   .tab-btn.active {
     background: var(--accent-dark);
@@ -742,7 +750,8 @@
     font-weight: 800;
     background: var(--surface-2);
     color: var(--text);
-    padding: 4px 7px;
+    padding: 3px 6px;
+    line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
     white-space: nowrap;
@@ -1584,12 +1593,13 @@
 
   /* v7: ヘッダー経過時間・進行中ジャンプ・ネガティブ重視・背中グリップ・ダンベル片方・完了種目隠し・AIアドバイス */
   .header-timer-badge {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     background: var(--surface-2);
     color: var(--text-muted);
-    padding: 4px 8px;
+    padding: 3px 6px;
+    line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
     cursor: pointer;
@@ -1605,7 +1615,8 @@
   .header-jump-btn {
     font-size: 10px;
     font-weight: 800;
-    padding: 4px 8px;
+    padding: 3px 6px;
+    line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(250, 204, 21, 0.55);
     background: rgba(250, 204, 21, 0.15);
@@ -1817,11 +1828,11 @@
 <!-- Sticky Header -->
 <header>
   <div class="header-top">
-    <h1>⚡ IronFlow <span style="font-size:10px;color:var(--text-muted);font-weight:700;">v7.6</span></h1>
+    <h1>⚡ IronFlow</h1>
     <div class="header-right">
-      <button class="undo-btn" id="btnUndo" disabled title="直前の操作を元に戻す">↩ 戻す</button>
+      <button class="undo-btn" id="btnUndo" disabled title="直前の操作を元に戻す">戻す</button>
       <button class="header-timer-badge" id="btnHeaderSessionTimer" title="タップで経過時間の開始/停止">⏱ 00:00</button>
-      <button class="header-jump-btn" id="btnJumpActiveEx" title="現在進行中の種目へ戻る">🎯 進行中へ</button>
+      <button class="header-jump-btn" id="btnJumpActiveEx" title="現在進行中の種目へ戻る">進行中へ</button>
       <div class="header-mini-badge sets" id="headerDoneSetsBadge" title="当日の完了セット数">0/0set</div>
     </div>
   </div>
@@ -3240,7 +3251,7 @@ function performUndo() {
 function updateUndoBtn() {
   const btn = document.getElementById("btnUndo");
   btn.disabled = undoStack.length === 0;
-  btn.textContent = undoStack.length > 0 ? `↩ 戻す(${undoStack.length})` : "↩ 戻す";
+  btn.textContent = undoStack.length > 0 ? `戻す(${undoStack.length})` : "戻す";
 }
 
 // トースト＆確認モーダル
