@@ -62,11 +62,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    overflow: hidden;
   }
   h1 {
     margin: 0;
-    font-size: 14.5px;
+    font-size: 13.5px;
     font-weight: 900;
     color: var(--gold);
     letter-spacing: 0.01em;
@@ -77,13 +78,14 @@
   .header-right {
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+    gap: 4px;
+    flex-shrink: 1;
+    min-width: 0;
   }
   .undo-btn {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
-    padding: 6px 10px;
+    padding: 5px 7px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(56, 189, 248, 0.55);
@@ -118,7 +120,7 @@
     max-width: 780px;
     margin: 7px auto 0;
     display: grid;
-    grid-template-columns: 0.72fr 1.05fr 1.28fr 1.0fr 1.18fr;
+    grid-template-columns: repeat(5, 1fr);
     gap: 4px;
   }
   .tab-btn {
@@ -136,13 +138,13 @@
     text-overflow: ellipsis;
     transition: all 0.15s;
   }
-  @media (max-width: 380px) {
+  @media (max-width: 400px) {
     .tab-btn { font-size: 10.5px; padding: 7px 1px; }
-    h1 { font-size: 13px; }
-    .header-right { gap: 4px; }
+    h1 { font-size: 12.5px; }
+    .header-right { gap: 3px; }
     .undo-btn, .header-timer-badge, .header-jump-btn, .header-mini-badge {
-      font-size: 11px;
-      padding: 5px 7px;
+      font-size: 10px !important;
+      padding: 4px 6px !important;
     }
   }
   .tab-btn.active {
@@ -364,7 +366,7 @@
     gap: 8px;
     align-items: center;
   }
-  input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+  input[type="text"], input[type="number" enterkeyhint="done"], input[type="date"], input[type="time"], select, textarea {
     width: 100%;
     background: var(--bg);
     color: var(--text);
@@ -374,9 +376,9 @@
     font-size: 14px;
     font-family: inherit;
   }
-  input[type="number"] { -moz-appearance: textfield; }
-  input[type="number"]::-webkit-outer-spin-button,
-  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number" enterkeyhint="done"] { -moz-appearance: textfield; }
+  input[type="number" enterkeyhint="done"]::-webkit-outer-spin-button,
+  input[type="number" enterkeyhint="done"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
   /* Auto Recommend Box */
   .recommend-box {
@@ -428,44 +430,48 @@
   .discover-desc { font-size: 11px; color: #cbd5e1; margin-bottom: 8px; line-height: 1.45; }
   .discover-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-  /* Stepper UI */
+  /* Stepper UI (コンパクト2段: 上=重量フル幅, 下=Rep数・Set数横並び) */
   .stepper-grid {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
-    margin-bottom: 12px;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stepper-grid .stepper-card:first-child {
+    grid-column: 1 / -1;
   }
   @media (min-width: 560px) {
     .stepper-grid { grid-template-columns: 1.3fr 1fr 1fr; }
+    .stepper-grid .stepper-card:first-child { grid-column: auto; }
   }
   .stepper-card {
     background: var(--surface-2);
     border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 8px 10px;
+    border-radius: 10px;
+    padding: 6px 8px;
   }
   .stepper-lbl {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 800;
     color: var(--text-muted);
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
   .stepper-ctrl {
     display: grid;
-    grid-template-columns: 44px 1fr 44px;
-    gap: 6px;
+    grid-template-columns: 36px 1fr 36px;
+    gap: 4px;
     align-items: center;
   }
   .btn-step {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 9px;
-    height: 38px;
-    font-size: 13px;
+    border-radius: 8px;
+    height: 33px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
     display: flex;
@@ -475,11 +481,58 @@
   }
   .btn-step:active { transform: scale(0.95); background: var(--accent-dark); }
   .stepper-input {
-    height: 38px;
+    height: 33px;
     text-align: center;
-    font-size: 16px !important;
+    font-size: 15px !important;
     font-weight: 900;
-    padding: 4px !important;
+    padding: 2px !important;
+  }
+
+  /* スタイリッシュ種目ピッカー＆左右別回数入力＆APIキー伏字 */
+  .ex-picker-trigger {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 40px;
+  }
+  .ex-picker-trigger:active { border-color: var(--accent); background: var(--surface-2); }
+  .ex-picker-sub { font-size: 10.5px; font-weight: 700; color: var(--text-muted); margin-top: 1px; }
+  .lr-reps-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+  .lr-reps-wrap input {
+    padding: 5px 1px !important;
+    font-size: 12px !important;
+  }
+  .lr-mini-lbl {
+    font-size: 8.5px;
+    color: var(--accent);
+    text-align: center;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 1px;
+  }
+  .api-key-masked {
+    -webkit-text-security: disc;
+    text-security: disc;
+  }
+  .multi-part-toggle-btn.active {
+    background: var(--accent-dark) !important;
+    color: #fff !important;
+    border-color: var(--accent) !important;
   }
 
   /* Action Buttons */
@@ -896,11 +949,11 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   .header-mini-badge {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
     background: var(--surface-2);
     color: var(--text);
-    padding: 6px 10px;
+    padding: 5px 7px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -1746,12 +1799,12 @@
 
   /* v7: ヘッダー経過時間・進行中ジャンプ・ネガティブ重視・背中グリップ・ダンベル片方・完了種目隠し・AIアドバイス */
   .header-timer-badge {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     background: var(--surface-2);
     color: var(--text-muted);
-    padding: 6px 10px;
+    padding: 5px 7px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -1766,9 +1819,9 @@
     box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
   }
   .header-jump-btn {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
-    padding: 6px 10px;
+    padding: 5px 7px;
     line-height: 1.2;
     border-radius: 999px;
     border: 1px solid rgba(250, 204, 21, 0.55);
@@ -1985,16 +2038,16 @@
     <div class="header-right">
       <button class="undo-btn" id="btnUndo" disabled title="直前の操作を元に戻す">戻す</button>
       <button class="header-timer-badge" id="btnHeaderSessionTimer" title="タップで経過時間の開始/停止">⏱ 00:00</button>
-      <button class="header-jump-btn" id="btnJumpActiveEx" title="現在進行中の種目へ戻る">進行中へ</button>
+      <button class="header-jump-btn" id="btnJumpActiveEx" title="現在進行中の種目へ戻る">進行中</button>
       <div class="header-mini-badge sets" id="headerDoneSetsBadge" title="当日の完了セット数">0/0set</div>
     </div>
   </div>
   <div class="tabs">
     <button class="tab-btn active" data-tab="input">記録</button>
     <button class="tab-btn" data-tab="calendar">カレンダー</button>
-    <button class="tab-btn" data-tab="library">種目・メニュー</button>
+    <button class="tab-btn" data-tab="library">種目</button>
     <button class="tab-btn" data-tab="remind">リマインド</button>
-    <button class="tab-btn" data-tab="analytics">体組成・分析</button>
+    <button class="tab-btn" data-tab="analytics">分析</button>
   </div>
 </header>
 
@@ -2048,7 +2101,7 @@
         </div>
         <div class="form-group" style="margin-bottom:0;">
           <label class="field-label" for="inpBodyWeight">当日体重 (kg)</label>
-          <input type="number" id="inpBodyWeight" step="0.1" min="20" max="250" value="75.0">
+          <input type="number" enterkeyhint="done" id="inpBodyWeight" step="0.1" min="20" max="250" value="75.0">
         </div>
       </div>
       <div class="seg-bar" style="margin-bottom:0;">
@@ -2075,10 +2128,11 @@
         </div>
       </h2>
 
-      <!-- 6部位フィルター（複数選択対応・4タブ共通） -->
+      <!-- 6部位フィルター（ワンタップ1部位切替／複数部位モード対応） -->
       <div class="part-pills-head">
-        <span class="part-pills-hint">部位をタップで複数選択ON/OFFできます</span>
+        <span class="part-pills-hint" id="partPillsHint">タップで部位を切替</span>
         <div style="display:flex;gap:4px;">
+          <button class="action-btn btn-secondary btn-small multi-part-toggle-btn" id="btnToggleMultiPart" style="padding:3px 8px;font-size:10px;">☑ 複数部位選択</button>
           <button class="action-btn btn-secondary btn-small" id="btnPartsAll" style="padding:3px 8px;font-size:10px;">全部位</button>
           <button class="action-btn btn-secondary btn-small" id="btnPartsReset" style="padding:3px 8px;font-size:10px;">1部位に戻す</button>
         </div>
@@ -2102,11 +2156,18 @@
 
       <!-- 単体モード -->
       <div id="singleSelectPanel">
-        <!-- 種目セレクト + 動作説明ボタン -->
+        <!-- 種目セレクト（カスタムモーダル選択） + 動作説明ボタン -->
         <div class="form-group">
-          <label class="field-label" for="selExercise">種目を選択</label>
+          <label class="field-label" for="btnOpenExPicker">種目を選択</label>
           <div class="ex-select-row">
-            <select id="selExercise"></select>
+            <select id="selExercise" style="display:none;"></select>
+            <button type="button" class="ex-picker-trigger" id="btnOpenExPicker">
+              <div style="min-width:0;flex:1;">
+                <div id="exPickerBtnName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">種目を選択…</div>
+                <div id="exPickerBtnMeta" class="ex-picker-sub"></div>
+              </div>
+              <span style="color:var(--accent);font-size:12px;flex-shrink:0;">▼ 変更</span>
+            </button>
             <button class="action-btn btn-secondary btn-small" id="btnShowExGuide" style="height:40px;padding:0 12px;">📖 解説</button>
           </div>
         </div>
@@ -2131,7 +2192,7 @@
             </div>
             <div class="stepper-ctrl">
               <button class="btn-step" id="btnWeightMinus">−2.5</button>
-              <input type="number" class="stepper-input" id="inpWeight" step="0.5" min="0" max="500" value="60">
+              <input type="number" enterkeyhint="done" class="stepper-input" id="inpWeight" step="0.5" min="0" max="500" value="60">
               <button class="btn-step" id="btnWeightPlus">＋2.5</button>
             </div>
           </div>
@@ -2139,7 +2200,7 @@
             <div class="stepper-lbl"><span>Rep数 (回)</span><span>目標回数</span></div>
             <div class="stepper-ctrl">
               <button class="btn-step" id="btnRepsMinus">−1</button>
-              <input type="number" class="stepper-input" id="inpReps" step="1" min="1" max="200" value="10">
+              <input type="number" enterkeyhint="done" class="stepper-input" id="inpReps" step="1" min="1" max="200" value="10">
               <button class="btn-step" id="btnRepsPlus">＋1</button>
             </div>
           </div>
@@ -2147,7 +2208,7 @@
             <div class="stepper-lbl"><span>Set数</span><span>合計セット</span></div>
             <div class="stepper-ctrl">
               <button class="btn-step" id="btnSetsMinus">−1</button>
-              <input type="number" class="stepper-input" id="inpSets" step="1" min="1" max="20" value="3">
+              <input type="number" enterkeyhint="done" class="stepper-input" id="inpSets" step="1" min="1" max="20" value="3">
               <button class="btn-step" id="btnSetsPlus">＋1</button>
             </div>
           </div>
@@ -2550,31 +2611,31 @@
         </div>
         <div class="form-group">
           <label class="field-label" for="inpBmWeight">体重 (kg)</label>
-          <input type="number" id="inpBmWeight" step="0.1" min="20" max="250" placeholder="75.0">
+          <input type="number" enterkeyhint="done" id="inpBmWeight" step="0.1" min="20" max="250" placeholder="75.0">
         </div>
         <div class="form-group">
           <label class="field-label" for="inpBmFat">体脂肪率 (%)</label>
-          <input type="number" id="inpBmFat" step="0.1" min="3" max="60" placeholder="16.5">
+          <input type="number" enterkeyhint="done" id="inpBmFat" step="0.1" min="3" max="60" placeholder="16.5">
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label class="field-label" for="inpBmChest">胸囲 (cm)</label>
-          <input type="number" id="inpBmChest" step="0.1" min="40" max="200" placeholder="任意">
+          <input type="number" enterkeyhint="done" id="inpBmChest" step="0.1" min="40" max="200" placeholder="任意">
         </div>
         <div class="form-group">
           <label class="field-label" for="inpBmWaist">ウエスト (cm)</label>
-          <input type="number" id="inpBmWaist" step="0.1" min="40" max="200" placeholder="任意">
+          <input type="number" enterkeyhint="done" id="inpBmWaist" step="0.1" min="40" max="200" placeholder="任意">
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label class="field-label" for="inpBmArm">腕周り (cm)</label>
-          <input type="number" id="inpBmArm" step="0.1" min="15" max="80" placeholder="任意">
+          <input type="number" enterkeyhint="done" id="inpBmArm" step="0.1" min="15" max="80" placeholder="任意">
         </div>
         <div class="form-group">
           <label class="field-label" for="inpBmThigh">太もも (cm)</label>
-          <input type="number" id="inpBmThigh" step="0.1" min="25" max="120" placeholder="任意">
+          <input type="number" enterkeyhint="done" id="inpBmThigh" step="0.1" min="25" max="120" placeholder="任意">
         </div>
       </div>
       <div class="form-group">
@@ -2690,15 +2751,15 @@
       <div class="form-row">
         <div class="form-group">
           <label class="field-label" for="inpGeminiApiKey">Gemini APIキー</label>
-          <input type="password" id="inpGeminiApiKey" placeholder="AIzaSy...（未入力可）" autocomplete="off">
+          <input type="text" id="inpGeminiApiKey" class="api-key-masked" placeholder="AIzaSy...（未入力可）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
         </div>
         <div class="form-group">
           <label class="field-label" for="selGeminiModel">使用モデル</label>
           <select id="selGeminiModel">
-            <option value="gemini-3.5-flash">gemini-3.5-flash（安定・高速推奨）</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（無料枠に余裕・最速推奨）</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash（バランス良・安定）</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash（最新・高速）</option>
             <option value="gemini-3.5-pro">gemini-3.5-pro（高精度）</option>
-            <option value="gemini-3.8-flash">gemini-3.8-flash（最新・混雑時エラーあり）</option>
-            <option value="gemini-3.8-pro">gemini-3.8-pro</option>
           </select>
         </div>
       </div>
@@ -2714,7 +2775,7 @@
       <div class="form-row">
         <div class="form-group">
           <label class="field-label" for="inpProfWeight">基準体重 (kg)</label>
-          <input type="number" id="inpProfWeight" step="0.1" min="20" max="250" value="75.0">
+          <input type="number" enterkeyhint="done" id="inpProfWeight" step="0.1" min="20" max="250" value="75.0">
         </div>
         <div class="form-group">
           <label class="field-label" for="selProfLevel">トレーニングレベル</label>
@@ -2735,7 +2796,7 @@
         </div>
         <div class="form-group">
           <label class="field-label" for="inpProfFreq">目標頻度（回 / 週）</label>
-          <input type="number" id="inpProfFreq" min="1" max="7" value="3">
+          <input type="number" enterkeyhint="done" id="inpProfFreq" min="1" max="7" value="3">
         </div>
       </div>
       <button class="action-btn btn-primary" id="btnSaveProfile" style="margin-bottom:0;">プロフィール設定を保存</button>
@@ -2853,6 +2914,19 @@
   </div>
 </div>
 
+<!-- モーダル4B：スタイリッシュ種目選択ピッカー -->
+<div class="modal-backdrop" id="exPickerModal">
+  <div class="modal-dialog">
+    <h3 class="modal-title" id="exPickerModalTitle">🏋 種目を選択</h3>
+    <p class="note" id="exPickerModalSub" style="margin-bottom:8px;">選択中部位の種目一覧です。タップすると自動推奨重量をセットします。</p>
+    <input type="text" id="inpExPickerSearch" placeholder="🔍 種目名・器具で検索…">
+    <div class="swap-list" id="exPickerCandidateList" style="max-height:360px;"></div>
+    <div class="modal-footer" style="grid-template-columns:1fr;">
+      <button class="action-btn btn-secondary" id="btnCloseExPicker" style="margin-bottom:0;">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <!-- モーダル5：種目クイック履歴＆1RM推移 -->
 <div class="modal-backdrop" id="historyModal">
   <div class="modal-dialog">
@@ -2885,7 +2959,7 @@
       <div class="stepper-lbl"><span>目標合計重量 (kg)</span><span id="platePerSideLbl" style="color:var(--gold);">片側: 0kg</span></div>
       <div class="stepper-ctrl">
         <button class="btn-step" id="btnPlateMinus">−2.5</button>
-        <input type="number" class="stepper-input" id="inpPlateTarget" step="0.5" min="0" max="400" value="70">
+        <input type="number" enterkeyhint="done" class="stepper-input" id="inpPlateTarget" step="0.5" min="0" max="400" value="70">
         <button class="btn-step" id="btnPlatePlus">＋2.5</button>
       </div>
     </div>
@@ -3238,7 +3312,45 @@ const PRESET_EXERCISES = [
     benefit: "脇腹（腹斜筋）に負荷をかけながら回旋パワーを鍛え、バドミントンやゴルフ等のスイング強化にも直結する。" },
   { id: "ex_cable_pallof_press", name: "ケーブルパロフプレス（アンチローテーション）", part: "abs", subTarget: "腹横筋・腹斜筋・体幹深層筋", type: "アイソレーション", equipment: "ケーブル", bw: false, bwRatio: 0.25,
     desc: "プーリーをみぞおちの高さにセットし、横向きに立って胸の前でハンドルを両手で持つ。横へ引っ張られる力に耐えて身体がねじれないよう、真っ直ぐ前へ押し出して2秒キープ。",
-    benefit: "体幹の「ねじれに耐える力（抗回旋）」を強化し、高重量トレの軸の安定と腰痛予防に非常に有効。" }
+    benefit: "体幹の「ねじれに耐える力（抗回旋）」を強化し、高重量トレの軸の安定と腰痛予防に非常に有効。" },
+
+  // ===== 追加マシン・強化種目（+12種目 → 計97種目） =====
+  { id: "ex_rear_delt_machine", name: "リアデルトフライマシン（ペックフライ逆動作）", part: "shoulders", subTarget: "三角筋後部・僧帽筋中部", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.40,
+    desc: "ペックフライマシンに胸をパッドへ当てて逆向きに座る。肩をすくめず、肘を軽く曲げたまま腕を真横〜斜め後ろへ大きく開き、三角筋後部を強く収縮させてゆっくり戻す。",
+    benefit: "軌道が完全に安定するため僧帽筋に逃げにくく、三角筋後部（肩の後ろ）をピンポイントで追い込める定番マシン。" },
+  { id: "ex_machine_shpress", name: "マシンショルダープレス", part: "shoulders", subTarget: "三角筋前部・中部・上腕三頭筋", type: "コンパウンド", equipment: "マシン", bw: false, bwRatio: 0.60,
+    desc: "グリップが耳の横〜肩の高さにくるようシートを調整。背中をパッドに密着させ、肘を伸ばし切らない手前まで押し上げてコントロールしながら下ろす。",
+    benefit: "バランス維持が不要なため、ドロップセットや終盤の追い込みでも安全に三角筋へ高負荷をかけられる。" },
+  { id: "ex_lateral_raise_machine", name: "ラテラルレイズマシン（サイドレイズマシン）", part: "shoulders", subTarget: "三角筋中部", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.35,
+    desc: "パッドに肘〜前腕を当て、肩を下げた状態を保って肘を真横へ肩の高さまで持ち上げる。トップで一瞬止め、ゆっくり負荷に耐えながら下ろす。",
+    benefit: "ダンベルよりボトムからトップまで負荷が抜けにくく、手首の負担もゼロで三角筋中部を集中刺激できる。" },
+  { id: "ex_decline_bench", name: "ディクラインベンチプレス", part: "chest", subTarget: "大胸筋下部", type: "コンパウンド", equipment: "バーベル", bw: false, bwRatio: 1.00,
+    desc: "頭を低くしたベンチに仰向けになり、みぞおち付近へバーをコントロールして下ろす。肩甲骨を寄せたまま力強く押し上げる。",
+    benefit: "肩前部への負担を抑えつつ大胸筋下部を高重量で刺激でき、胸板の下縁ラインをくっきり作れる。" },
+  { id: "ex_machine_inc_press", name: "マシンインクラインチェストプレス", part: "chest", subTarget: "大胸筋上部", type: "コンパウンド", equipment: "マシン", bw: false, bwRatio: 0.80,
+    desc: "シート高を鎖骨下〜胸上部にグリップが合う位置へ調整。胸を張って斜め上へ押し出し、ネガティブを丁寧に効かせながら戻す。",
+    benefit: "肩関節に優しく、大胸筋上部を安全に限界まで追い込める。" },
+  { id: "ex_latpull_narrow", name: "ラットプルダウン（ナローパラレル）", part: "back", subTarget: "広背筋下部・大円筋", type: "コンパウンド", equipment: "ケーブル", bw: false, bwRatio: 0.82,
+    desc: "Vバー等の狭いパラレルグリップを装着。胸を張り、肘を体側に沿わせてみぞおち付近へ真っ直ぐ引き下ろし、トップでは広背筋を最大ストレッチさせる。",
+    benefit: "ワイドグリップより可動域が大きく、広背筋の下部まで強いストレッチ＆収縮刺激が入る。" },
+  { id: "ex_machine_high_row", name: "マシンハイロウ（アイソラテラル）", part: "back", subTarget: "広背筋上部・大円筋・僧帽筋中部", type: "コンパウンド", equipment: "マシン", bw: false, bwRatio: 0.85,
+    desc: "胸パッドにしっかり身体を預け、斜め上から脇腹へ向かってハンドルを引き切る。片手ずつ独立軌道のマシンなら左右差修正にも最適。",
+    benefit: "腰への負担ゼロで高重量を扱え、背中の広がりと厚みを同時に強化できる。" },
+  { id: "ex_seated_leg_curl", name: "シーテッドレッグカール", part: "legs", subTarget: "ハムストリングス（ストレッチ特化）", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.70,
+    desc: "太ももパッドで脚をしっかり固定し、股関節が屈曲した状態から踵をシート下へ引き込む。戻すときはゆっくり伸ばし切る。",
+    benefit: "ライイング版よりハムストリングスが伸長された状態で負荷がかかるため、科学的にも筋肥大効果が高い。" },
+  { id: "ex_hip_abduction", name: "ヒップアブダクション（外転マシン）", part: "legs", subTarget: "中臀筋・大臀筋上部", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.75,
+    desc: "パッドに膝の外側を当て、やや前傾して座る。お尻の横の力で脚を大きく外へ開き、トップで1秒キープしてからゆっくり戻す。",
+    benefit: "骨盤の安定性を高める中臀筋を直接鍛え、ヒップの立体感アップや膝ブレ防止に効果的。" },
+  { id: "ex_hip_adduction", name: "ヒップアダクション（内転マシン）", part: "legs", subTarget: "内転筋群（内もも）", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.75,
+    desc: "パッドに膝の内側を当て、反動を使わず内ももの力で両脚を閉じ合わせる。開くときはストレッチを感じながらゆっくり戻す。",
+    benefit: "スクワットのボトムからの立ち上がり力を補強し、引き締まった内ももを作る。" },
+  { id: "ex_seated_calf", name: "シーテッドカーフレイズ", part: "legs", subTarget: "ヒラメ筋（ふくらはぎ深層）", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.75,
+    desc: "膝を90度に曲げてパッドをセット。踵を限界まで深く下げてストレッチし、つま先立ちの頂点で1秒強く収縮させる。",
+    benefit: "膝を曲げることでヒラメ筋へピンポイントに効き、ふくらはぎの下部の厚みと持久力を高められる。" },
+  { id: "ex_machine_bicep_curl", name: "マシンバイセップスカール（プリチャーマシン）", part: "arms", subTarget: "上腕二頭筋全体", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.42,
+    desc: "脇をパッドに密着させ、肘の回転軸とマシンの軸を合わせる。反動を使わず二頭筋の収縮だけで巻き上げ、ゆっくり戻す。",
+    benefit: "全可動域で一定の負荷がかかり、ドロップセットでの追い込みに最適。" }
 
 ];
 
@@ -3322,6 +3434,7 @@ let activeDate = todayStr();
 let gymFocusMode = false;
 let selectedGoal = "hypertrophy";
 let selectedParts = ["chest"];
+let multiPartMode = false;
 let selectMode = "single";
 let multiSelectedIds = new Set();
 let discoverMode = "combo";
@@ -3370,9 +3483,9 @@ function loadState() {
             appState.recoveryDays[pk] = (v >= 1 && v <= 7) ? Math.round(v) : defRD[pk];
           });
         }
-        if (!appState.aiConfig) appState.aiConfig = { apiKey: "", model: "gemini-3.5-flash" };
-        if (["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.8-pro"].includes(appState.aiConfig.model)) {
-          appState.aiConfig.model = "gemini-3.5-flash";
+        if (!appState.aiConfig) appState.aiConfig = { apiKey: "", model: "gemini-2.5-flash-lite" };
+        if (["gemini-2.0-flash", "gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.8-pro"].includes(appState.aiConfig.model)) {
+          appState.aiConfig.model = "gemini-2.5-flash-lite";
         }
         if (!appState.aiAdvice) appState.aiAdvice = {};
         if (!Array.isArray(appState.templates) || appState.templates.length === 0) {
@@ -3650,6 +3763,24 @@ function isDualDumbbellExercise(ex) {
   return true;
 }
 
+// v8: 片側種目判定（左右別回数入力のデフォルト対象）
+function isUnilateralExercise(ex) {
+  if (!ex) return false;
+  return /ワンアーム|ワンハンド|ブルガリアン|ランジ|ケーブルサイドレイズ|キックバック|サイドベント|ベイジアン/.test(ex.name || "");
+}
+
+function isEntryLrMode(entry) {
+  if (typeof entry.lrMode === "boolean") return entry.lrMode;
+  return isUnilateralExercise(getExerciseById(entry.exerciseId));
+}
+
+function formatSetRepsDisp(s) {
+  if (s && s.repsL !== undefined && s.repsR !== undefined && s.repsL !== null && s.repsR !== null && Number(s.repsL) !== Number(s.repsR)) {
+    return `L${s.repsL}/R${s.repsR}`;
+  }
+  return String(s?.reps ?? 0);
+}
+
 function isEntryDbSingle(entry) {
   if (typeof entry.dbSingleMode === "boolean") return entry.dbSingleMode;
   return isDualDumbbellExercise(getExerciseById(entry.exerciseId));
@@ -3788,34 +3919,24 @@ function jumpToActiveExercise() {
   }
 }
 
-// v7: オフライン簡易メモ解析（APIキー不要）
+// v8: 前回の種目メモ原文を取得（誤判定の元になる定型文は廃止）
 function analyzeMemoOffline(exerciseId, beforeDateStr = null) {
   const dates = Object.keys(appState.workouts).sort((a, b) => b.localeCompare(a));
-  const memos = [];
   for (const d of dates) {
     if (beforeDateStr && d >= beforeDateStr) continue;
     const day = appState.workouts[d];
-    (day?.entries || []).forEach(en => {
+    for (const en of (day?.entries || [])) {
       if (en.exerciseId === exerciseId && en.memo && en.memo.trim()) {
-        memos.push({ date: d, memo: en.memo.trim() });
+        const txt = en.memo.trim();
+        return {
+          date: d,
+          memo: txt,
+          tip: `📝 前回メモ(${d.slice(5)}): 「${txt}」`
+        };
       }
-    });
-    if (memos.length >= 3) break;
+    }
   }
-  if (memos.length === 0) return null;
-  const latest = memos[0];
-  const txt = latest.memo;
-  const tips = [];
-  if (/痛|違和|張|詰|ゴリ|ピキ/.test(txt)) tips.push("⚠ 違和感・痛みメモあり：無理な増量を避け、アップ入念＋可動域/角度を調整");
-  if (/余裕|軽|いけ|増や/.test(txt)) tips.push("🔥 余裕ありメモ：+1〜2.5kg増量またはネガティブ重視で強度アップ推奨");
-  if (/崩|反動|チート|きつ|限界|重すぎ/.test(txt)) tips.push("🛡 フォーム負荷注意：同重量キープまたは−5%で丁寧なコントロール優先");
-  if (/効い|パンプ|安定|良い|良好|ばっちり/.test(txt)) tips.push("✅ 好感触メモ：前回のフォーム・グリップ・テンポをそのまま再現しましょう");
-  if (/ネガティブ|ゆっくり|スロー/.test(txt)) tips.push("🐢 ネガティブ重視の記録あり：6〜8回の質の高い動作を意識");
-  return {
-    date: latest.date,
-    memo: txt,
-    tip: tips.length > 0 ? tips.join(" / ") : `📝 前回メモ(${latest.date.slice(5)}): 「${txt}」`
-  };
+  return null;
 }
 
 // v7.5: 一括分析テキストから「全体総評」部分のみを綺麗に抽出（既存データの重複も自動解消）
@@ -3986,17 +4107,28 @@ async function callGeminiApiSingle(promptText, model, key) {
 
 async function callGeminiApi(promptText) {
   const key = (appState.aiConfig?.apiKey || "").trim();
-  const primaryModel = appState.aiConfig?.model || "gemini-3.5-flash";
-  if (!key) throw new Error("Gemini APIキーが未設定です。「体組成・分析」タブのAI設定から登録してください。");
-  try {
-    return await callGeminiApiSingle(promptText, primaryModel, key);
-  } catch (err) {
-    const msg = String(err.message || "");
-    if (primaryModel !== "gemini-3.5-flash" && /high demand|503|429|overloaded|try again/i.test(msg)) {
-      return await callGeminiApiSingle(promptText, "gemini-3.5-flash", key);
+  const primaryModel = appState.aiConfig?.model || "gemini-2.5-flash-lite";
+  if (!key) throw new Error("Gemini APIキーが未設定です。「分析」タブのAI設定から登録してください。");
+  const fallbacks = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash"].filter(m => m !== primaryModel);
+  const modelsToTry = [primaryModel, ...fallbacks];
+  let lastErr = null;
+  for (const m of modelsToTry) {
+    try {
+      return await callGeminiApiSingle(promptText, m, key);
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err.message || "");
+      if (/quota|429|503|high demand|overloaded|try again|not found|404/i.test(msg)) {
+        continue;
+      }
+      throw err;
     }
-    throw err;
   }
+  const lastMsg = String(lastErr?.message || "");
+  if (/quota|429|limit/i.test(lastMsg)) {
+    throw new Error("Gemini APIの無料枠上限（1日のリクエスト回数制限）に達しました。時間をおいて再試行するか、Google AI Studioでプラン・別モデルをご確認ください。");
+  }
+  throw lastErr || new Error("AI分析に失敗しました");
 }
 
 async function callGeminiApiWithImageSingle(promptText, base64Data, mimeType, model, key) {
@@ -4024,17 +4156,28 @@ async function callGeminiApiWithImageSingle(promptText, base64Data, mimeType, mo
 
 async function callGeminiApiWithImage(promptText, base64Data, mimeType) {
   const key = (appState.aiConfig?.apiKey || "").trim();
-  const primaryModel = appState.aiConfig?.model || "gemini-3.5-flash";
+  const primaryModel = appState.aiConfig?.model || "gemini-2.5-flash-lite";
   if (!key) throw new Error("Gemini APIキーが未設定です。下の「🤖 AIメモ分析設定」でAPIキーを登録してください。");
-  try {
-    return await callGeminiApiWithImageSingle(promptText, base64Data, mimeType, primaryModel, key);
-  } catch (err) {
-    const msg = String(err.message || "");
-    if (primaryModel !== "gemini-3.5-flash" && /high demand|503|429|overloaded|try again/i.test(msg)) {
-      return await callGeminiApiWithImageSingle(promptText, base64Data, mimeType, "gemini-3.5-flash", key);
+  const fallbacks = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash"].filter(m => m !== primaryModel);
+  const modelsToTry = [primaryModel, ...fallbacks];
+  let lastErr = null;
+  for (const m of modelsToTry) {
+    try {
+      return await callGeminiApiWithImageSingle(promptText, base64Data, mimeType, m, key);
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err.message || "");
+      if (/quota|429|503|high demand|overloaded|try again|not found|404/i.test(msg)) {
+        continue;
+      }
+      throw err;
     }
-    throw err;
   }
+  const lastMsg = String(lastErr?.message || "");
+  if (/quota|429|limit/i.test(lastMsg)) {
+    throw new Error("Gemini APIの無料枠上限に達しました。時間をおいて再試行してください。");
+  }
+  throw lastErr || new Error("画像解析に失敗しました");
 }
 
 function resizeImageFileToBase64(file, maxSide = 1280, quality = 0.85) {
@@ -5244,6 +5387,10 @@ function renderPartPillsState() {
       ? "全部位選択中"
       : `${selectedParts.map(k => PARTS[k].label).join("・")}（${selectedParts.length}部位）`;
   }
+  const mBtn = document.getElementById("btnToggleMultiPart");
+  if (mBtn) mBtn.classList.toggle("active", multiPartMode);
+  const hint = document.getElementById("partPillsHint");
+  if (hint) hint.textContent = multiPartMode ? "複数選択中（タップでON/OFF）" : "タップで1部位を切替";
 }
 
 function renderMultiExChecklist() {
@@ -5320,6 +5467,80 @@ function renderMultiExChecklist() {
   });
 }
 
+function syncExPickerTriggerUI() {
+  const sel = document.getElementById("selExercise");
+  const ex = sel ? getExerciseById(sel.value) : null;
+  const nameEl = document.getElementById("exPickerBtnName");
+  const metaEl = document.getElementById("exPickerBtnMeta");
+  if (!nameEl || !metaEl) return;
+  if (!ex) {
+    nameEl.textContent = "種目を選択…";
+    metaEl.textContent = "";
+    return;
+  }
+  const pInfo = PARTS[ex.part] || PARTS.chest;
+  nameEl.textContent = ex.name;
+  metaEl.textContent = `${pInfo.label}・${ex.equipment}・${ex.type}`;
+}
+
+function openExPickerModal() {
+  const pLabels = selectedParts.map(k => PARTS[k].label).join("・");
+  document.getElementById("exPickerModalTitle").textContent = `🏋 種目を選択（${pLabels}）`;
+  document.getElementById("inpExPickerSearch").value = "";
+  renderExPickerCandidates();
+  document.getElementById("exPickerModal").classList.add("open");
+}
+
+function closeExPickerModal() {
+  document.getElementById("exPickerModal").classList.remove("open");
+}
+
+function renderExPickerCandidates() {
+  const listEl = document.getElementById("exPickerCandidateList");
+  const q = (document.getElementById("inpExPickerSearch").value || "").trim().toLowerCase();
+  const bw = parseFloat(document.getElementById("inpBodyWeight").value) || appState.profile.weight || 75.0;
+  const curId = document.getElementById("selExercise").value;
+
+  let cands = appState.exercises.filter(e => selectedParts.includes(e.part));
+  if (q) {
+    cands = cands.filter(e => e.name.toLowerCase().includes(q) || (e.equipment || "").toLowerCase().includes(q) || (e.subTarget || "").toLowerCase().includes(q));
+  }
+  if (cands.length === 0) {
+    listEl.innerHTML = `<p class="note" style="text-align:center;margin:12px 0;">該当する種目がありません。</p>`;
+    return;
+  }
+  listEl.innerHTML = "";
+  cands.forEach(ex => {
+    const rec = calculateRecommendation(ex.id, selectedGoal, bw, activeDate);
+    const isDualDb = isDualDumbbellExercise(ex);
+    const isAst = isAssistExercise(ex);
+    const wTxt = isAst
+      ? `アシスト${rec.weight}kg`
+      : (rec.isBw ? (rec.weight > 0 ? `+${rec.weight}kg` : "自重") : (isDualDb ? `片${Math.round((rec.weight/2)*10)/10}kg` : `${rec.weight}kg`));
+    const isCur = ex.id === curId;
+    const pInfo = PARTS[ex.part] || PARTS.chest;
+    const div = document.createElement("div");
+    div.className = "swap-item";
+    if (isCur) div.style.borderColor = "var(--accent)";
+    div.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:800;color:var(--text);">
+          ${selectedParts.length > 1 ? `<span class="part-tag ${ex.part}" style="margin-right:4px;">${pInfo.label}</span>` : ""}${escHtml(ex.name)}
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);">${escHtml(ex.equipment)}・${escHtml(ex.type)} ｜ 推奨 ${wTxt}×${rec.reps}×${rec.sets}set</div>
+      </div>
+      <span class="action-btn ${isCur ? "btn-primary" : "btn-teal"} btn-small" style="pointer-events:none;">${isCur ? "選択中" : "選択"}</span>
+    `;
+    div.onclick = () => {
+      document.getElementById("selExercise").value = ex.id;
+      syncExPickerTriggerUI();
+      updateRecommendationAndApply(true);
+      closeExPickerModal();
+    };
+    listEl.appendChild(div);
+  });
+}
+
 function renderExerciseSelect() {
   renderPartPillsState();
   const sel = document.getElementById("selExercise");
@@ -5330,6 +5551,7 @@ function renderExerciseSelect() {
     `<option value="${e.id}">${multiPart ? `[${PARTS[e.part].label}] ` : ""}${escHtml(e.name)}（${escHtml(e.equipment)}）</option>`
   ).join("");
   if (filtered.some(e => e.id === prevVal)) sel.value = prevVal;
+  syncExPickerTriggerUI();
   updateRecommendationAndApply(true);
   renderMultiExChecklist();
 
@@ -5510,6 +5732,7 @@ function renderTodayEntries() {
     const ssGrp = en.supersetGroup || "";
     const dbSingle = isEntryDbSingle(en);
     const isDbEquip = exObj && exObj.equipment === "ダンベル";
+    const lrMode = isEntryLrMode(en);
     const gripLbl = formatGripLabel(en);
 
     const card = document.createElement("div");
@@ -5521,20 +5744,21 @@ function renderTodayEntries() {
       ? `<div class="prev-summary-bar">⏪ 前回 (${prevDetail.date.slice(5).replace("-", "/")}${prevDetail.grip ? `・${escHtml(prevDetail.grip)}` : ""}): ${prevDetail.sets.map(ps => `${ps.weight}kg×${ps.reps}(R${ps.rpe}${ps.neg ? "/🐢" : ""})`).join(" / ")}</div>`
       : "";
 
-    // AIアドバイス / オフライン簡易解析の表示
+    // 前回のAIアドバイス（本日すでに分析済みなら重複表示しない） / 前回メモ原文の表示
     const savedAi = appState.aiAdvice?.[en.exerciseId];
+    const savedAiIsToday = !!(savedAi && savedAi.updatedAt && savedAi.updatedAt.slice(0, 10) === activeDate);
     const offlineHint = analyzeMemoOffline(en.exerciseId, activeDate);
     let aiBoxHtml = "";
-    if (savedAi) {
+    if (savedAi && !en.aiMemo && !savedAiIsToday) {
       aiBoxHtml = `
         <div class="ai-advice-box">
           <div class="ai-advice-head">
-            <span>🤖 AI次回アドバイス（${savedAi.updatedAt.slice(5, 10)}）</span>
+            <span>⏪ 前回のAIアドバイス（${savedAi.updatedAt.slice(5, 10)}）</span>
             <button type="button" class="set-prev-copy-btn" data-eaidel="${en.exerciseId}" title="このアドバイスを消す">×</button>
           </div>
           <div>${escHtml(savedAi.text).replace(/\n/g, "<br>")}</div>
         </div>`;
-    } else if (offlineHint) {
+    } else if (!savedAi && !en.aiMemo && offlineHint) {
       aiBoxHtml = `<div class="offline-hint-box">${escHtml(offlineHint.tip)}</div>`;
     }
 
@@ -5587,11 +5811,16 @@ function renderTodayEntries() {
           <button class="set-type-btn ${sType}" data-etype="${eIdx}_${sIdx}" title="タップで 通常 / W(アップ) / D(ドロップ) 切替">${badgeLbl}</button>
           <button class="set-neg-btn ${isNeg ? "active" : ""}" data-eneg="${eIdx}_${sIdx}" title="ネガティブ重視（スロー動作）ON/OFF">🐢</button>
           <div class="set-input-wrap">
-            <input type="number" step="0.5" min="0" value="${dispW}" data-ew="${eIdx}_${sIdx}" aria-label="${dbSingle ? "片方重量" : "重量"}">
+            <input type="number" enterkeyhint="done" step="0.5" min="0" value="${dispW}" data-ew="${eIdx}_${sIdx}" aria-label="${dbSingle ? "片方重量" : "重量"}">
             ${dbTotalHint}
           </div>
           <div class="set-input-wrap">
-            <input type="number" step="1" min="1" value="${s.reps}" data-er="${eIdx}_${sIdx}" aria-label="回数">
+            ${lrMode ? `
+              <div class="lr-reps-wrap">
+                <div><div class="lr-mini-lbl">左</div><input type="number" enterkeyhint="done" step="1" min="0" value="${s.repsL ?? s.reps}" data-erl="${eIdx}_${sIdx}" aria-label="左回数"></div>
+                <div><div class="lr-mini-lbl">右</div><input type="number" enterkeyhint="done" step="1" min="0" value="${s.repsR ?? s.reps}" data-err="${eIdx}_${sIdx}" aria-label="右回数"></div>
+              </div>
+            ` : `<input type="number" enterkeyhint="done" step="1" min="1" value="${s.reps}" data-er="${eIdx}_${sIdx}" aria-label="回数">`}
           </div>
           <div>
             <select class="rpe-select" data-erpe="${eIdx}_${sIdx}" aria-label="RPE">
@@ -5649,6 +5878,7 @@ function renderTodayEntries() {
         <button class="action-btn btn-secondary btn-small" data-eaddset="${eIdx}">＋1set</button>
         <button class="action-btn btn-secondary btn-small" data-edrop="${eIdx}" style="border-color:rgba(167,139,250,0.55);color:#ddd6fe;">⬇ ドロップ</button>
         ${plateBtnHtml}
+        <button class="action-btn btn-secondary btn-small" data-elrtoggle="${eIdx}" style="${lrMode ? "border-color:var(--accent);color:#7dd3fc;background:rgba(56,189,248,0.16);" : ""}">⇄ 左右別${lrMode ? "ON" : ""}</button>
         <button class="action-btn btn-secondary btn-small" data-edup="${eIdx}" title="この種目を複製">📋 複製</button>
         <select class="ss-select" data-ess="${eIdx}" title="スーパーセットグループ">
           <option value="" ${ssGrp === "" ? "selected" : ""}>🔗 SSなし</option>
@@ -5658,7 +5888,7 @@ function renderTodayEntries() {
         </select>
       </div>
       <div class="set-header-row">
-        <div>種別</div><div>🐢</div><div>${isAssistExercise(exObj) ? "アシストkg" : (dbSingle ? "片方kg" : "重量kg")}</div><div>${en.exerciseId === "ex_plank" ? "秒数" : "回数"}</div><div>RPE</div><div>済</div><div></div>
+        <div>種別</div><div>🐢</div><div>${isAssistExercise(exObj) ? "アシストkg" : (dbSingle ? "片方kg" : "重量kg")}</div><div>${lrMode ? "左/右" : (en.exerciseId === "ex_plank" ? "秒数" : "回数")}</div><div>RPE</div><div>済</div><div></div>
       </div>
       <div>${setsHtml}</div>
       <input type="text" class="entry-memo-input" placeholder="種目メモ（フォーム・効き具合・違和感など → AI分析に活用）" value="${escHtml(en.memo || "")}" data-ememo="${eIdx}">
@@ -5773,11 +6003,45 @@ function renderTodayEntries() {
         saveState(); renderAll();
       };
     });
+    const btnLrToggle = card.querySelector(`[data-elrtoggle="${eIdx}"]`);
+    if (btnLrToggle) btnLrToggle.onclick = () => {
+      const targetEn = appState.workouts[activeDate].entries[eIdx];
+      targetEn.lrMode = !lrMode;
+      if (targetEn.lrMode) {
+        targetEn.sets.forEach(s => {
+          if (s.repsL === undefined) s.repsL = s.reps;
+          if (s.repsR === undefined) s.repsR = s.reps;
+        });
+      }
+      saveState(); renderTodayEntries();
+    };
     card.querySelectorAll("[data-er]").forEach(inp => {
       inp.onchange = (e) => {
         const [ei, si] = e.target.dataset.er.split("_").map(Number);
         pushUndo("回数変更");
         appState.workouts[activeDate].entries[ei].sets[si].reps = Math.max(1, parseInt(e.target.value, 10) || 1);
+        saveState(); renderAll();
+      };
+    });
+    card.querySelectorAll("[data-erl]").forEach(inp => {
+      inp.onchange = (e) => {
+        const [ei, si] = e.target.dataset.erl.split("_").map(Number);
+        pushUndo("左回数変更");
+        const s = appState.workouts[activeDate].entries[ei].sets[si];
+        s.repsL = Math.max(0, parseInt(e.target.value, 10) || 0);
+        if (s.repsR === undefined) s.repsR = s.reps;
+        s.reps = Math.max(1, Math.round((s.repsL + s.repsR) / 2));
+        saveState(); renderAll();
+      };
+    });
+    card.querySelectorAll("[data-err]").forEach(inp => {
+      inp.onchange = (e) => {
+        const [ei, si] = e.target.dataset.err.split("_").map(Number);
+        pushUndo("右回数変更");
+        const s = appState.workouts[activeDate].entries[ei].sets[si];
+        s.repsR = Math.max(0, parseInt(e.target.value, 10) || 0);
+        if (s.repsL === undefined) s.repsL = s.reps;
+        s.reps = Math.max(1, Math.round((s.repsL + s.repsR) / 2));
         saveState(); renderAll();
       };
     });
@@ -7055,7 +7319,7 @@ function generateWorkoutReportImage(dateStr) {
       if (t === "normal") normIdx++;
       const tag = t === "warmup" ? "[W]" : (t === "drop" ? "[D]" : `S${normIdx}`);
       const wLabel = isAst ? `実${getEffectiveLoadWeight(ex, s.weight, bw)}kg(A${s.weight})` : `${s.weight}kg`;
-      return `${tag} ${wLabel}×${s.reps}(RPE${s.rpe ?? 8}${s.neg ? "/🐢" : ""})`;
+      return `${tag} ${wLabel}×${formatSetRepsDisp(s)}(RPE${s.rpe ?? 8}${s.neg ? "/🐢" : ""})`;
     });
     // スマホ視認性重視：1行あたり2セットずつ配置して文字を大きく保つ
     const lines = [];
@@ -7720,7 +7984,7 @@ function buildShareText(dateStr) {
   day.entries.forEach(en => {
     const g = formatGripLabel(en);
     lines.push(`■ ${en.exerciseName}${g ? ` [${g}]` : ""}`);
-    lines.push(`  ${en.sets.map(s => `${s.weight}kg×${s.reps}(RPE${s.rpe ?? 8}${s.neg ? "/🐢ネガティブ" : ""})`).join(" / ")}`);
+    lines.push(`  ${en.sets.map(s => `${s.weight}kg×${formatSetRepsDisp(s)}(RPE${s.rpe ?? 8}${s.neg ? "/🐢ネガティブ" : ""})`).join(" / ")}`);
     if (en.memo && String(en.memo).trim()) lines.push(`  📝 ${en.memo.trim()}`);
     const eAi = incAi ? getEntryAiMemoForReport(en) : "";
     if (eAi) lines.push(`  🤖 AI: ${eAi.replace(/\n+/g, " ")}`);
@@ -8023,27 +8287,41 @@ function initEvents() {
     };
   });
 
-  // 部位フィルター（記録タブ：複数選択トグル対応）
+  // 部位フィルター（通常: ワンタップ1部位切替 ／ 複数部位モード: ON/OFFトグル）
   document.querySelectorAll("#partPills .part-pill").forEach(btn => {
     btn.onclick = () => {
       const pk = btn.dataset.part;
-      if (selectedParts.includes(pk)) {
-        if (selectedParts.length === 1) {
-          showToast("最低1部位は選択状態にしてください", "info");
-          return;
-        }
-        selectedParts = selectedParts.filter(x => x !== pk);
+      if (!multiPartMode) {
+        selectedParts = [pk];
       } else {
-        selectedParts.push(pk);
+        if (selectedParts.includes(pk)) {
+          if (selectedParts.length === 1) {
+            showToast("最低1部位は選択状態にしてください", "info");
+            return;
+          }
+          selectedParts = selectedParts.filter(x => x !== pk);
+        } else {
+          selectedParts.push(pk);
+        }
       }
       renderExerciseSelect();
     };
   });
+  document.getElementById("btnToggleMultiPart").onclick = () => {
+    multiPartMode = !multiPartMode;
+    if (!multiPartMode && selectedParts.length > 1) {
+      selectedParts = [selectedParts[0]];
+    }
+    renderExerciseSelect();
+    showToast(multiPartMode ? "複数部位選択モードON（複数タップ可）" : "1部位選択モードに戻しました", "info");
+  };
   document.getElementById("btnPartsAll").onclick = () => {
+    multiPartMode = true;
     selectedParts = [...PART_KEYS];
     renderExerciseSelect();
   };
   document.getElementById("btnPartsReset").onclick = () => {
+    multiPartMode = false;
     selectedParts = [selectedParts[0] || "chest"];
     renderExerciseSelect();
   };
@@ -8473,6 +8751,20 @@ function initEvents() {
   document.getElementById("swapModal").addEventListener("click", e => { if (e.target.id === "swapModal") closeSwapModal(); });
   document.getElementById("btnCloseHist").onclick = closeQuickHistoryModal;
   document.getElementById("historyModal").addEventListener("click", e => { if (e.target.id === "historyModal") closeQuickHistoryModal(); });
+
+  // v8: スタイリッシュ種目選択ピッカー
+  document.getElementById("btnOpenExPicker").onclick = openExPickerModal;
+  document.getElementById("inpExPickerSearch").oninput = renderExPickerCandidates;
+  document.getElementById("btnCloseExPicker").onclick = closeExPickerModal;
+  document.getElementById("exPickerModal").addEventListener("click", e => { if (e.target.id === "exPickerModal") closeExPickerModal(); });
+
+  // v8: 数値入力欄でEnter（確定）を押したらキーボードを閉じる
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target && e.target.tagName === "INPUT" && e.target.type === "number") {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
 }
 
 window.addEventListener("DOMContentLoaded", () => {
