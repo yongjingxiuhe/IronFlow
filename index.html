@@ -366,8 +366,11 @@
     gap: 8px;
     align-items: center;
   }
-  input[type="text"], input[type="number" enterkeyhint="done"], input[type="date"], input[type="time"], select, textarea {
+  .form-row > *, .form-row-3 > *, .stepper-card, .set-input-wrap { min-width: 0; }
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     background: var(--bg);
     color: var(--text);
     border: 1px solid var(--border);
@@ -376,9 +379,9 @@
     font-size: 14px;
     font-family: inherit;
   }
-  input[type="number" enterkeyhint="done"] { -moz-appearance: textfield; }
-  input[type="number" enterkeyhint="done"]::-webkit-outer-spin-button,
-  input[type="number" enterkeyhint="done"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
   /* Auto Recommend Box */
   .recommend-box {
@@ -439,6 +442,9 @@
   }
   .stepper-grid .stepper-card:first-child {
     grid-column: 1 / -1;
+  }
+  .stepper-grid .stepper-card:first-child .stepper-ctrl {
+    grid-template-columns: 44px 1fr 44px;
   }
   @media (min-width: 560px) {
     .stepper-grid { grid-template-columns: 1.3fr 1fr 1fr; }
@@ -2756,9 +2762,8 @@
         <div class="form-group">
           <label class="field-label" for="selGeminiModel">使用モデル</label>
           <select id="selGeminiModel">
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（無料枠に余裕・最速推奨）</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash（バランス良・安定）</option>
-            <option value="gemini-3.5-flash">gemini-3.5-flash（最新・高速）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（無料枠に余裕・最速推奨）</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash（標準・高速）</option>
             <option value="gemini-3.5-pro">gemini-3.5-pro（高精度）</option>
           </select>
         </div>
@@ -3413,7 +3418,7 @@ function createDefaultState() {
     hideDoneEntries: true,
     plateBarWeight: 20,
     recoveryDays: { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 },
-    aiConfig: { apiKey: "", model: "gemini-3.5-flash" },
+    aiConfig: { apiKey: "", model: "gemini-3.5-flash-lite" },
     aiAdvice: {},
     lastBackupAt: null,
     backupWorkoutCount: 0,
@@ -3483,9 +3488,9 @@ function loadState() {
             appState.recoveryDays[pk] = (v >= 1 && v <= 7) ? Math.round(v) : defRD[pk];
           });
         }
-        if (!appState.aiConfig) appState.aiConfig = { apiKey: "", model: "gemini-2.5-flash-lite" };
-        if (["gemini-2.0-flash", "gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.8-pro"].includes(appState.aiConfig.model)) {
-          appState.aiConfig.model = "gemini-2.5-flash-lite";
+        if (!appState.aiConfig) appState.aiConfig = { apiKey: "", model: "gemini-3.5-flash-lite" };
+        if (["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.8-pro"].includes(appState.aiConfig.model)) {
+          appState.aiConfig.model = "gemini-3.5-flash-lite";
         }
         if (!appState.aiAdvice) appState.aiAdvice = {};
         if (!Array.isArray(appState.templates) || appState.templates.length === 0) {
@@ -4107,28 +4112,28 @@ async function callGeminiApiSingle(promptText, model, key) {
 
 async function callGeminiApi(promptText) {
   const key = (appState.aiConfig?.apiKey || "").trim();
-  const primaryModel = appState.aiConfig?.model || "gemini-2.5-flash-lite";
+  const primaryModel = appState.aiConfig?.model || "gemini-3.5-flash-lite";
   if (!key) throw new Error("Gemini APIキーが未設定です。「分析」タブのAI設定から登録してください。");
-  const fallbacks = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash"].filter(m => m !== primaryModel);
+  const fallbacks = ["gemini-3.5-flash-lite", "gemini-3.5-flash"].filter(m => m !== primaryModel);
   const modelsToTry = [primaryModel, ...fallbacks];
-  let lastErr = null;
+  let firstErr = null;
   for (const m of modelsToTry) {
     try {
       return await callGeminiApiSingle(promptText, m, key);
     } catch (err) {
-      lastErr = err;
+      if (!firstErr) firstErr = err;
       const msg = String(err.message || "");
-      if (/quota|429|503|high demand|overloaded|try again|not found|404/i.test(msg)) {
+      if (/quota|429|503|high demand|overloaded|try again|not found|404|no longer available|deprecated/i.test(msg)) {
         continue;
       }
       throw err;
     }
   }
-  const lastMsg = String(lastErr?.message || "");
-  if (/quota|429|limit/i.test(lastMsg)) {
-    throw new Error("Gemini APIの無料枠上限（1日のリクエスト回数制限）に達しました。時間をおいて再試行するか、Google AI Studioでプラン・別モデルをご確認ください。");
+  const errMsg = String(firstErr?.message || "");
+  if (/quota|429|limit/i.test(errMsg)) {
+    throw new Error(`モデル(${primaryModel})および代替モデルの無料枠上限に達しました。時間をおいて再試行するか、Google AI Studioで利用状況をご確認ください。`);
   }
-  throw lastErr || new Error("AI分析に失敗しました");
+  throw firstErr || new Error("AI分析に失敗しました");
 }
 
 async function callGeminiApiWithImageSingle(promptText, base64Data, mimeType, model, key) {
@@ -4156,28 +4161,28 @@ async function callGeminiApiWithImageSingle(promptText, base64Data, mimeType, mo
 
 async function callGeminiApiWithImage(promptText, base64Data, mimeType) {
   const key = (appState.aiConfig?.apiKey || "").trim();
-  const primaryModel = appState.aiConfig?.model || "gemini-2.5-flash-lite";
+  const primaryModel = appState.aiConfig?.model || "gemini-3.5-flash-lite";
   if (!key) throw new Error("Gemini APIキーが未設定です。下の「🤖 AIメモ分析設定」でAPIキーを登録してください。");
-  const fallbacks = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash"].filter(m => m !== primaryModel);
+  const fallbacks = ["gemini-3.5-flash-lite", "gemini-3.5-flash"].filter(m => m !== primaryModel);
   const modelsToTry = [primaryModel, ...fallbacks];
-  let lastErr = null;
+  let firstErr = null;
   for (const m of modelsToTry) {
     try {
       return await callGeminiApiWithImageSingle(promptText, base64Data, mimeType, m, key);
     } catch (err) {
-      lastErr = err;
+      if (!firstErr) firstErr = err;
       const msg = String(err.message || "");
-      if (/quota|429|503|high demand|overloaded|try again|not found|404/i.test(msg)) {
+      if (/quota|429|503|high demand|overloaded|try again|not found|404|no longer available|deprecated/i.test(msg)) {
         continue;
       }
       throw err;
     }
   }
-  const lastMsg = String(lastErr?.message || "");
-  if (/quota|429|limit/i.test(lastMsg)) {
-    throw new Error("Gemini APIの無料枠上限に達しました。時間をおいて再試行してください。");
+  const errMsg = String(firstErr?.message || "");
+  if (/quota|429|limit/i.test(errMsg)) {
+    throw new Error(`モデル(${primaryModel})および代替モデルの無料枠上限に達しました。時間をおいて再試行してください。`);
   }
-  throw lastErr || new Error("画像解析に失敗しました");
+  throw firstErr || new Error("画像解析に失敗しました");
 }
 
 function resizeImageFileToBase64(file, maxSide = 1280, quality = 0.85) {
@@ -4408,9 +4413,9 @@ function renderAiConfigUI() {
   const keyInp = document.getElementById("inpGeminiApiKey");
   const modSel = document.getElementById("selGeminiModel");
   const badge = document.getElementById("aiApiStatusBadge");
-  const cfg = appState.aiConfig || { apiKey: "", model: "gemini-3.5-flash" };
+  const cfg = appState.aiConfig || { apiKey: "", model: "gemini-3.5-flash-lite" };
   if (keyInp) keyInp.value = cfg.apiKey || "";
-  if (modSel) modSel.value = cfg.model || "gemini-3.5-flash";
+  if (modSel) modSel.value = cfg.model || "gemini-3.5-flash-lite";
   if (badge) {
     badge.textContent = cfg.apiKey ? `設定済 (${cfg.model})` : "未設定（オフライン解析）";
     badge.style.color = cfg.apiKey ? "#86efac" : "";
