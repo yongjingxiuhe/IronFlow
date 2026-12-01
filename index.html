@@ -2033,6 +2033,282 @@
     margin-bottom: 2px;
   }
 
+
+  /* v8.2: ロゴ拡大・マイメニュー2列グリッド・ディロード縮小・モーダル拡大・刻み切替・左右別枠拡大・動作アニメ */
+  h1 {
+    font-size: clamp(15.5px, 4.3vw, 18px);
+    letter-spacing: 0.015em;
+  }
+  .header-top { gap: 5px; }
+  .header-right { gap: 3.5px; }
+  @media (max-width: 400px) {
+    h1 { font-size: 15px !important; }
+    .header-right { gap: 2.5px !important; }
+    .undo-btn, .header-timer-badge, .header-jump-btn, .header-mini-badge {
+      font-size: 9.8px !important;
+      padding: 4px 5.5px !important;
+    }
+  }
+
+  /* マイメニュー：見出し1行固定＋2列グリッド縦スクロール */
+  .tpl-quick-head {
+    flex-wrap: nowrap !important;
+    margin-bottom: 7px !important;
+  }
+  .tpl-quick-head > span {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tpl-quick-head > button {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+  .tpl-quick-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 116px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 2px;
+    padding-bottom: 2px;
+    margin-bottom: 6px;
+    scrollbar-width: thin;
+  }
+  .tpl-quick-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 9px;
+    border-radius: 9px;
+  }
+  .tpl-quick-name {
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tpl-quick-sub {
+    font-size: 9.8px;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ディロード週モード縮小 */
+  .deload-toggle-row {
+    margin-top: 7px !important;
+    padding: 5px 9px !important;
+    font-size: 11px !important;
+    border-radius: 8px !important;
+    color: var(--text-muted);
+  }
+  .deload-toggle-row input[type="checkbox"] {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  /* 種目選択モーダル拡大 */
+  #exPickerModal {
+    padding: 8px 10px;
+  }
+  #exPickerModal .modal-dialog {
+    height: 88dvh;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 14px;
+  }
+  #exPickerModal #exPickerCandidateList {
+    flex: 1;
+    max-height: none !important;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+  #exPickerModal .modal-footer {
+    flex-shrink: 0;
+    margin-top: 10px;
+  }
+
+  /* 重量刻み幅トグル（2.5kg / 2.0kg） */
+  .weight-step-toggle {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px;
+    gap: 2px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .weight-step-btn {
+    background: transparent;
+    color: var(--text-muted);
+    border: none;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .weight-step-btn.active {
+    background: var(--accent-dark);
+    color: #fff;
+  }
+
+  /* リマインドタブ入力・予定部位ボタン縮小 */
+  #tab-remind input[type="date"],
+  #tab-remind input[type="text"],
+  #tab-remind select {
+    height: 36px;
+    padding: 5px 8px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  #tab-remind .time-24h-picker select {
+    height: 36px;
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  #tab-remind .field-label {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  #tab-remind .remind-datetime-grid {
+    gap: 8px;
+  }
+  #tab-remind .time-quick-chips {
+    gap: 4px;
+    margin-top: 5px;
+    margin-bottom: 8px;
+  }
+  #tab-remind .time-quick-chip {
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
+  #tab-remind .chip-grid {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  #tab-remind .sel-chip {
+    padding: 6px 2px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+  #tab-remind .form-group {
+    margin-bottom: 8px;
+  }
+
+  /* 分析・設定タブ 体組成・プロフィール入力縮小 */
+  #tab-analytics input[type="text"],
+  #tab-analytics input[type="number"],
+  #tab-analytics input[type="date"],
+  #tab-analytics select {
+    height: 35px;
+    padding: 5px 8px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  #tab-analytics label.field-label {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  #tab-analytics .form-group {
+    margin-bottom: 8px;
+  }
+  #tab-analytics .form-row,
+  #tab-analytics .form-row-3 {
+    gap: 7px;
+  }
+
+  /* 左右別回数枠の拡大＆隣の重量枠縮小 */
+  .entry-card.lr-active .set-header-row,
+  .entry-card.lr-active .set-row {
+    grid-template-columns: 24px 24px 0.58fr 1.38fr 0.92fr 30px 22px !important;
+    gap: 3px;
+  }
+  .entry-card.lr-active .lr-reps-wrap {
+    gap: 4px;
+  }
+  .entry-card.lr-active .lr-reps-wrap input {
+    padding: 6px 2px !important;
+    font-size: 13px !important;
+    min-height: 32px;
+  }
+  .entry-card.lr-active .lr-mini-lbl {
+    font-size: 9px;
+    margin-bottom: 2px;
+  }
+  .entry-card.lr-active .set-input-wrap input[data-ew] {
+    padding: 6px 2px;
+    font-size: 12.5px;
+  }
+
+  /* 解説モーダル内 動作アニメーション */
+  .guide-anim-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px 6px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .guide-anim-svg {
+    width: 100%;
+    max-width: 280px;
+    height: 146px;
+    display: block;
+    margin: 0 auto;
+  }
+  .guide-anim-caption {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  @keyframes ifUpDown { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-26px); } }
+  @keyframes ifDownUp { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(24px); } }
+  @keyframes ifDiagUp { 0%,100% { transform: translate(0px, 0px); } 50% { transform: translate(12px, -22px); } }
+  @keyframes ifLeftRight { 0%,100% { transform: translateX(0px); } 50% { transform: translateX(26px); } }
+  @keyframes ifRightLeft { 0%,100% { transform: translateX(0px); } 50% { transform: translateX(-24px); } }
+  @keyframes ifFlyL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(42deg); } }
+  @keyframes ifFlyR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-42deg); } }
+  @keyframes ifRaiseL { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(72deg); } }
+  @keyframes ifRaiseR { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-72deg); } }
+  @keyframes ifCurl { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-95deg); } }
+  @keyframes ifTriDown { 0%,100% { transform: rotate(-70deg); } 50% { transform: rotate(10deg); } }
+  @keyframes ifLegSwing { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-68deg); } }
+  @keyframes ifHinge { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(48deg); } }
+  @keyframes ifCrunch { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-34deg); } }
+  @keyframes ifHipUp { 0%,100% { transform: translateY(16px); } 50% { transform: translateY(0px); } }
+  @keyframes ifSquat { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(24px); } }
+  @keyframes ifPulse { 0%,100% { opacity: 0.35; } 50% { opacity: 0.95; } }
+  .anim-updown { animation: ifUpDown 2.2s ease-in-out infinite; }
+  .anim-downup { animation: ifDownUp 2.2s ease-in-out infinite; }
+  .anim-diagup { animation: ifDiagUp 2.2s ease-in-out infinite; }
+  .anim-lr { animation: ifLeftRight 2.2s ease-in-out infinite; }
+  .anim-rl { animation: ifRightLeft 2.2s ease-in-out infinite; }
+  .anim-fly-l { transform-origin: 96px 66px; animation: ifFlyL 2.2s ease-in-out infinite; }
+  .anim-fly-r { transform-origin: 144px 66px; animation: ifFlyR 2.2s ease-in-out infinite; }
+  .anim-raise-l { transform-origin: 102px 48px; animation: ifRaiseL 2.2s ease-in-out infinite; }
+  .anim-raise-r { transform-origin: 138px 48px; animation: ifRaiseR 2.2s ease-in-out infinite; }
+  .anim-curl { transform-origin: 112px 66px; animation: ifCurl 2.2s ease-in-out infinite; }
+  .anim-tridown { transform-origin: 112px 60px; animation: ifTriDown 2.2s ease-in-out infinite; }
+  .anim-legswing { transform-origin: 126px 76px; animation: ifLegSwing 2.2s ease-in-out infinite; }
+  .anim-hinge { transform-origin: 112px 76px; animation: ifHinge 2.4s ease-in-out infinite; }
+  .anim-crunch { transform-origin: 118px 92px; animation: ifCrunch 2.2s ease-in-out infinite; }
+  .anim-hipup { animation: ifHipUp 2.2s ease-in-out infinite; }
+  .anim-squat { animation: ifSquat 2.4s ease-in-out infinite; }
+  .anim-muscle { animation: ifPulse 2.2s ease-in-out infinite; }
+
 </style>
 </head>
 <body>
@@ -2053,7 +2329,7 @@
     <button class="tab-btn" data-tab="calendar">カレンダー</button>
     <button class="tab-btn" data-tab="library">種目</button>
     <button class="tab-btn" data-tab="remind">リマインド</button>
-    <button class="tab-btn" data-tab="analytics">分析</button>
+    <button class="tab-btn" data-tab="analytics">分析・設定</button>
   </div>
 </header>
 
@@ -2086,7 +2362,7 @@
 
     <!-- クイック呼び出し：マイメニュー（テンプレート） -->
     <div class="card-box setup-only-card" style="padding:11px 14px;">
-      <h2 style="margin-bottom:7px;">
+      <h2 class="tpl-quick-head">
         <span>📋 マイメニュー クイック呼び出し</span>
         <button class="action-btn btn-secondary btn-small" id="btnJumpTemplates">編集・作成</button>
       </h2>
@@ -2115,7 +2391,7 @@
         <button class="seg-btn strength" data-goal="strength">⚡ 筋力強化 (4〜6回)</button>
       </div>
       <label class="toggle-row deload-toggle-row">
-        <span>🛡 ディロード週モード（全推奨重量 −20% / RPE 7.0目安）</span>
+        <span>🛡 ディロード週（重量−20% / RPE7目安）</span>
         <input type="checkbox" id="chkDeloadMode">
       </label>
       <div class="deload-banner" id="deloadActiveBanner" style="display:none;">
@@ -2193,7 +2469,7 @@
         <div class="stepper-grid">
           <div class="stepper-card">
             <div class="stepper-lbl">
-              <span><span id="inpWeightLabelText">重量 (kg)</span> <button type="button" class="set-prev-copy-btn" id="btnOpenPlateFromInput" title="プレート計算機">🏋 プレート</button></span>
+              <span><span id="inpWeightLabelText">重量 (kg)</span><span class="weight-step-toggle" id="weightStepToggle"><button type="button" class="weight-step-btn active" data-wstep="2.5">2.5</button><button type="button" class="weight-step-btn" data-wstep="2">2.0</button></span> <button type="button" class="set-prev-copy-btn" id="btnOpenPlateFromInput" title="プレート計算機">🏋 プレート</button></span>
               <span id="bwHintBadge" style="color:var(--teal);"></span>
             </div>
             <div class="stepper-ctrl">
@@ -2851,6 +3127,7 @@
   <div class="modal-dialog">
     <h3 class="modal-title" id="guideModalTitle">種目解説</h3>
     <div id="guideModalBadges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+    <div class="guide-anim-box" id="guideAnimBox"></div>
     <div class="guide-section">
       <div class="guide-lbl">🎯 狙う部位</div>
       <div class="guide-txt" id="guideTargetText"></div>
@@ -3417,6 +3694,7 @@ function createDefaultState() {
     deloadMode: false,
     hideDoneEntries: true,
     plateBarWeight: 20,
+    weightStep: 2.5,
     recoveryDays: { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 },
     aiConfig: { apiKey: "", model: "gemini-3.5-flash-lite" },
     aiAdvice: {},
@@ -3479,6 +3757,7 @@ function loadState() {
         if (typeof appState.deloadMode !== "boolean") appState.deloadMode = false;
         if (typeof appState.hideDoneEntries !== "boolean") appState.hideDoneEntries = true;
         if (typeof appState.plateBarWeight !== "number") appState.plateBarWeight = 20;
+        if (appState.weightStep !== 2 && appState.weightStep !== 2.5) appState.weightStep = 2.5;
         if (!appState.recoveryDays || typeof appState.recoveryDays !== "object") {
           appState.recoveryDays = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
         } else {
@@ -5741,7 +6020,7 @@ function renderTodayEntries() {
     const gripLbl = formatGripLabel(en);
 
     const card = document.createElement("div");
-    card.className = "entry-card" + (allDone ? " all-done" : "") + (ssGrp ? ` ss-${ssGrp}` : "");
+    card.className = "entry-card" + (allDone ? " all-done" : "") + (ssGrp ? ` ss-${ssGrp}` : "") + (lrMode ? " lr-active" : "");
     card.dataset.entryCard = String(eIdx);
 
     const prevDetail = getPreviousExerciseDetail(en.exerciseId, activeDate);
@@ -6194,6 +6473,380 @@ function renderTodayEntries() {
   }
 }
 
+
+// =========================================================================
+// v8.2: 重量刻み幅UI ＆ 各種目の動作アニメーションSVG
+// =========================================================================
+function getWeightStep() {
+  return appState.weightStep === 2 ? 2 : 2.5;
+}
+
+function renderWeightStepUI() {
+  const step = getWeightStep();
+  const lbl = step === 2 ? "2.0" : "2.5";
+  document.querySelectorAll("#weightStepToggle .weight-step-btn").forEach(b => {
+    b.classList.toggle("active", Number(b.dataset.wstep) === step);
+  });
+  const btnM = document.getElementById("btnWeightMinus");
+  const btnP = document.getElementById("btnWeightPlus");
+  if (btnM) btnM.textContent = `−${lbl}`;
+  if (btnP) btnP.textContent = `＋${lbl}`;
+  const btnPM = document.getElementById("btnPlateMinus");
+  const btnPP = document.getElementById("btnPlatePlus");
+  if (btnPM) btnPM.textContent = `−${lbl}`;
+  if (btnPP) btnPP.textContent = `＋${lbl}`;
+}
+
+function getExerciseAnimPattern(ex) {
+  if (!ex) return "bench_press";
+  const id = ex.id || "";
+  const name = ex.name || "";
+  if (/インクライン/.test(name) && /プレス/.test(name)) return "incline_press";
+  if (/フライ|クロスオーバー/.test(name) && ex.part === "chest") return "chest_fly";
+  if (/ディップス/.test(name)) return "dips";
+  if (/腕立て/.test(name)) return "pushup";
+  if (/ベンチプレス|ダンベルプレス|チェストプレス/.test(name)) return "bench_press";
+  if (/懸垂|ラットプル/.test(name)) return "lat_pull";
+  if (/プルオーバー|ストレートアーム/.test(name)) return "pullover";
+  if (/シュラッグ/.test(name)) return "shrug";
+  if (/デッドリフト|プルスルー|バックエクステンション/.test(name)) return "deadlift";
+  if (/ロウ/.test(name) && ex.part === "back") return "cable_row";
+  if (/リア|フェイスプル/.test(name)) return "rear_fly";
+  if (/レイズ|アップライト/.test(name) && ex.part === "shoulders") return "side_raise";
+  if (/ショルダープレス|オーバーヘッドプレス|アーノルド/.test(name)) return "shoulder_press";
+  if (/ヒップスラスト/.test(name)) return "hip_thrust";
+  if (/レッグエクステンション|レッグカール|アブダクション|アダクション|キックバック|カーフ/.test(name)) return "leg_ext_curl";
+  if (/スクワット|レッグプレス|ランジ/.test(name)) return "squat";
+  if (/カール/.test(name) && ex.part === "arms") return "bicep_curl";
+  if (/プレスダウン|トライセプス|スカルクラッシャー/.test(name)) return "tricep_ext";
+  if (/アブローラー|膝コロ|プランク/.test(name)) return "ab_roller";
+  if (ex.part === "abs") return "crunch_raise";
+  if (ex.part === "chest") return "bench_press";
+  if (ex.part === "back") return "cable_row";
+  if (ex.part === "shoulders") return "side_raise";
+  if (ex.part === "legs") return "squat";
+  if (ex.part === "arms") return "bicep_curl";
+  return "bench_press";
+}
+
+function buildExerciseAnimSvg(ex) {
+  const pat = getExerciseAnimPattern(ex);
+  const col = (PARTS[ex.part] || PARTS.chest).color;
+  const defs = `<defs>
+    <marker id="ifArr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>`;
+  let body = "";
+  let cap = "動作軌道イメージ（青矢印：動かす方向 ／ 点滅部：主な対象筋）";
+
+  switch (pat) {
+    case "bench_press":
+      body = `
+        <rect x="42" y="88" width="156" height="8" rx="4" fill="#334155"/>
+        <rect x="64" y="96" width="8" height="22" rx="3" fill="#334155"/>
+        <rect x="168" y="96" width="8" height="22" rx="3" fill="#334155"/>
+        <circle cx="62" cy="76" r="10" fill="#cbd5e1"/>
+        <rect x="74" y="74" width="66" height="13" rx="6" fill="#94a3b8"/>
+        <path d="M140,80 L176,84 L182,114" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <ellipse cx="102" cy="76" rx="14" ry="6" fill="${col}" class="anim-muscle"/>
+        <g class="anim-updown">
+          <line x1="94" y1="74" x2="94" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="110" y1="74" x2="110" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="72" y1="52" x2="132" y2="52" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+          <rect x="68" y="42" width="7" height="20" rx="2" fill="#facc15"/>
+          <rect x="129" y="42" width="7" height="20" rx="2" fill="#facc15"/>
+        </g>
+        <line x1="156" y1="58" x2="156" y2="24" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "胸のラインへ下ろし、垂直に押し上げる動作";
+      break;
+    case "incline_press":
+      body = `
+        <line x1="56" y1="54" x2="128" y2="96" stroke="#334155" stroke-width="9" stroke-linecap="round"/>
+        <line x1="128" y1="96" x2="178" y2="96" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="70" cy="48" r="9" fill="#cbd5e1"/>
+        <line x1="78" y1="58" x2="128" y2="86" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
+        <ellipse cx="96" cy="64" rx="11" ry="6" transform="rotate(30 96 64)" fill="${col}" class="anim-muscle"/>
+        <g class="anim-diagup">
+          <line x1="98" y1="64" x2="108" y2="42" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="88" y1="40" x2="128" y2="40" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+          <rect x="85" y="32" width="6" height="16" rx="2" fill="#facc15"/>
+          <rect x="125" y="32" width="6" height="16" rx="2" fill="#facc15"/>
+        </g>
+        <line x1="146" y1="58" x2="158" y2="26" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "30°前後の斜め姿勢で大胸筋上部へ押し上げる動作";
+      break;
+    case "chest_fly":
+      body = `
+        <circle cx="120" cy="34" r="10" fill="#cbd5e1"/>
+        <rect x="102" y="48" width="36" height="46" rx="10" fill="#94a3b8"/>
+        <ellipse cx="120" cy="64" rx="15" ry="9" fill="${col}" class="anim-muscle"/>
+        <g class="anim-fly-l">
+          <line x1="102" y1="64" x2="54" y2="64" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="52" cy="64" r="6" fill="#facc15"/>
+        </g>
+        <g class="anim-fly-r">
+          <line x1="138" y1="64" x2="186" y2="64" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="188" cy="64" r="6" fill="#facc15"/>
+        </g>
+        <path d="M58,86 Q120,104 182,86" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "肘を軽く曲げたまま、弧を描いて胸の前で閉じる動作";
+      break;
+    case "dips":
+      body = `
+        <line x1="82" y1="54" x2="82" y2="118" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+        <line x1="158" y1="54" x2="158" y2="118" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+        <line x1="74" y1="54" x2="94" y2="54" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+        <line x1="146" y1="54" x2="166" y2="54" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+        <g class="anim-downup">
+          <circle cx="120" cy="24" r="9" fill="#cbd5e1"/>
+          <rect x="106" y="36" width="28" height="36" rx="8" fill="#94a3b8"/>
+          <ellipse cx="120" cy="48" rx="12" ry="7" fill="${col}" class="anim-muscle"/>
+          <line x1="106" y1="42" x2="86" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="134" y1="42" x2="154" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="114" y1="72" x2="112" y2="96" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+          <line x1="126" y1="72" x2="128" y2="96" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <line x1="184" y1="36" x2="184" y2="74" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "身体をコントロールして沈み込み、真上へ押し上げる動作";
+      break;
+    case "pushup":
+      body = `
+        <line x1="32" y1="108" x2="208" y2="108" stroke="#334155" stroke-width="4"/>
+        <g class="anim-downup">
+          <circle cx="64" cy="60" r="9" fill="#cbd5e1"/>
+          <line x1="74" y1="64" x2="178" y2="94" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+          <ellipse cx="96" cy="74" rx="12" ry="6" transform="rotate(16 96 74)" fill="${col}" class="anim-muscle"/>
+          <line x1="88" y1="72" x2="84" y2="92" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <line x1="42" y1="54" x2="42" y2="92" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "頭から踵まで一直線を保って上下する動作";
+      break;
+    case "lat_pull":
+      body = `
+        <line x1="56" y1="16" x2="184" y2="16" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="120" cy="54" r="9" fill="#cbd5e1"/>
+        <rect x="104" y="66" width="32" height="44" rx="9" fill="#94a3b8"/>
+        <ellipse cx="106" cy="82" rx="7" ry="14" fill="${col}" class="anim-muscle"/>
+        <ellipse cx="134" cy="82" rx="7" ry="14" fill="${col}" class="anim-muscle"/>
+        <g class="anim-downup">
+          <line x1="74" y1="24" x2="166" y2="24" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+          <line x1="82" y1="24" x2="104" y2="68" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="158" y1="24" x2="136" y2="68" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <line x1="192" y1="26" x2="192" y2="66" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "胸を張り、肘を脇腹へ引き下げる垂直プル動作";
+      break;
+    case "cable_row":
+      body = `
+        <rect x="44" y="96" width="152" height="8" rx="4" fill="#334155"/>
+        <circle cx="152" cy="40" r="9" fill="#cbd5e1"/>
+        <rect x="140" y="52" width="22" height="42" rx="7" fill="#94a3b8"/>
+        <path d="M140,88 L90,88" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
+        <ellipse cx="156" cy="70" rx="8" ry="13" fill="${col}" class="anim-muscle"/>
+        <g class="anim-lr">
+          <line x1="56" y1="68" x2="98" y2="68" stroke="#facc15" stroke-width="3" stroke-dasharray="4,2"/>
+          <circle cx="98" cy="68" r="6" fill="#facc15"/>
+          <line x1="142" y1="62" x2="98" y2="68" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <line x1="86" y1="48" x2="124" y2="48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "背中を真っ直ぐ保ち、肘を後方へ水平に引き切る動作";
+      break;
+    case "pullover":
+      body = `
+        <circle cx="148" cy="36" r="9" fill="#cbd5e1"/>
+        <line x1="142" y1="48" x2="126" y2="86" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
+        <line x1="126" y1="86" x2="126" y2="116" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+        <ellipse cx="136" cy="68" rx="7" ry="13" transform="rotate(20 136 68)" fill="${col}" class="anim-muscle"/>
+        <g class="anim-tridown">
+          <line x1="138" y1="54" x2="88" y2="66" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="86" cy="66" r="6" fill="#facc15"/>
+        </g>
+        <path d="M76,34 Q68,68 92,94" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "肘の角度を固定し、頭上から太ももへ弧を描いて引く動作";
+      break;
+    case "shrug":
+      body = `
+        <circle cx="120" cy="30" r="10" fill="#cbd5e1"/>
+        <rect x="102" y="46" width="36" height="54" rx="10" fill="#94a3b8"/>
+        <ellipse cx="106" cy="48" rx="9" ry="5" fill="${col}" class="anim-muscle"/>
+        <ellipse cx="134" cy="48" rx="9" ry="5" fill="${col}" class="anim-muscle"/>
+        <g class="anim-updown" style="animation-duration:1.8s;">
+          <line x1="94" y1="54" x2="94" y2="96" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="146" y1="54" x2="146" y2="96" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <rect x="86" y="94" width="16" height="8" rx="3" fill="#facc15"/>
+          <rect x="138" y="94" width="16" height="8" rx="3" fill="#facc15"/>
+        </g>
+        <line x1="176" y1="74" x2="176" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "腕を伸ばしたまま、肩を耳へ真上にすくめる動作";
+      break;
+    case "deadlift":
+      body = `
+        <line x1="36" y1="116" x2="204" y2="116" stroke="#334155" stroke-width="4"/>
+        <line x1="112" y1="76" x2="104" y2="114" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
+        <g class="anim-hinge">
+          <line x1="112" y1="76" x2="112" y2="34" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="112" cy="22" r="9" fill="#cbd5e1"/>
+          <ellipse cx="106" cy="58" rx="6" ry="14" fill="${col}" class="anim-muscle"/>
+          <line x1="116" y1="42" x2="136" y2="78" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="138" cy="84" r="10" fill="none" stroke="#facc15" stroke-width="4"/>
+        </g>
+        <path d="M148,30 Q174,50 176,82" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "背中をフラットに保ち、股関節から折り曲げて引き上げる動作";
+      break;
+    case "shoulder_press":
+      body = `
+        <circle cx="120" cy="46" r="10" fill="#cbd5e1"/>
+        <rect x="102" y="60" width="36" height="48" rx="10" fill="#94a3b8"/>
+        <circle cx="100" cy="64" r="8" fill="${col}" class="anim-muscle"/>
+        <circle cx="140" cy="64" r="8" fill="${col}" class="anim-muscle"/>
+        <g class="anim-updown">
+          <line x1="88" y1="66" x2="88" y2="46" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="152" y1="66" x2="152" y2="46" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <line x1="72" y1="46" x2="168" y2="46" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+          <rect x="68" y="38" width="7" height="16" rx="2" fill="#facc15"/>
+          <rect x="165" y="38" width="7" height="16" rx="2" fill="#facc15"/>
+        </g>
+        <line x1="194" y1="54" x2="194" y2="20" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "体幹を安定させ、耳の横から頭上へ押し上げる動作";
+      break;
+    case "side_raise":
+      body = `
+        <circle cx="120" cy="30" r="10" fill="#cbd5e1"/>
+        <rect x="104" y="44" width="32" height="54" rx="9" fill="#94a3b8"/>
+        <circle cx="102" cy="48" r="8" fill="${col}" class="anim-muscle"/>
+        <circle cx="138" cy="48" r="8" fill="${col}" class="anim-muscle"/>
+        <g class="anim-raise-l">
+          <line x1="102" y1="48" x2="94" y2="92" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="94" cy="94" r="6" fill="#facc15"/>
+        </g>
+        <g class="anim-raise-r">
+          <line x1="138" y1="48" x2="146" y2="92" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="146" cy="94" r="6" fill="#facc15"/>
+        </g>
+        <path d="M160,92 Q186,74 182,46" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "肩をすくめず、遠くへ放るように肩の高さまで上げる動作";
+      break;
+    case "rear_fly":
+      body = `
+        <circle cx="120" cy="34" r="10" fill="#cbd5e1"/>
+        <rect x="104" y="48" width="32" height="46" rx="9" fill="#94a3b8"/>
+        <ellipse cx="102" cy="54" rx="7" ry="6" fill="${col}" class="anim-muscle"/>
+        <ellipse cx="138" cy="54" rx="7" ry="6" fill="${col}" class="anim-muscle"/>
+        <g class="anim-fly-l">
+          <line x1="102" y1="58" x2="54" y2="58" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="52" cy="58" r="6" fill="#facc15"/>
+        </g>
+        <g class="anim-fly-r">
+          <line x1="138" y1="58" x2="186" y2="58" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="188" cy="58" r="6" fill="#facc15"/>
+        </g>
+        <path d="M56,42 Q120,24 184,42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "肩甲骨を寄せすぎず、腕を横〜斜め後ろへ開く動作";
+      break;
+    case "squat":
+      body = `
+        <line x1="36" y1="116" x2="204" y2="116" stroke="#334155" stroke-width="4"/>
+        <g class="anim-squat">
+          <circle cx="120" cy="24" r="9" fill="#cbd5e1"/>
+          <line x1="82" y1="38" x2="158" y2="38" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+          <rect x="78" y="30" width="6" height="16" rx="2" fill="#facc15"/>
+          <rect x="156" y="30" width="6" height="16" rx="2" fill="#facc15"/>
+          <rect x="106" y="38" width="28" height="36" rx="8" fill="#94a3b8"/>
+          <line x1="112" y1="74" x2="104" y2="96" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+          <line x1="128" y1="74" x2="136" y2="96" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+          <ellipse cx="108" cy="84" rx="6" ry="10" fill="${col}" class="anim-muscle"/>
+          <ellipse cx="132" cy="84" rx="6" ry="10" fill="${col}" class="anim-muscle"/>
+        </g>
+        <line x1="184" y1="34" x2="184" y2="74" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "腹圧を固めて深くしゃがみ、足裏全体で押し上げる動作";
+      break;
+    case "leg_ext_curl":
+      body = `
+        <rect x="72" y="74" width="64" height="10" rx="4" fill="#334155"/>
+        <rect x="72" y="36" width="10" height="44" rx="4" fill="#334155"/>
+        <circle cx="94" cy="34" r="9" fill="#cbd5e1"/>
+        <rect x="86" y="46" width="16" height="30" rx="6" fill="#94a3b8"/>
+        <line x1="98" y1="72" x2="128" y2="72" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
+        <ellipse cx="114" cy="70" rx="12" ry="6" fill="${col}" class="anim-muscle"/>
+        <g class="anim-legswing">
+          <line x1="126" y1="76" x2="126" y2="112" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="134" cy="108" r="6" fill="#facc15"/>
+        </g>
+        <path d="M142,110 Q168,100 172,72" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "膝・股関節を軸に脚をコントロールして曲げ伸ばしする動作";
+      break;
+    case "hip_thrust":
+      body = `
+        <rect x="44" y="64" width="38" height="46" rx="5" fill="#334155"/>
+        <line x1="32" y1="112" x2="208" y2="112" stroke="#334155" stroke-width="4"/>
+        <circle cx="72" cy="54" r="9" fill="#cbd5e1"/>
+        <g class="anim-hipup">
+          <line x1="80" y1="64" x2="146" y2="66" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
+          <ellipse cx="122" cy="68" rx="13" ry="8" fill="${col}" class="anim-muscle"/>
+          <circle cx="122" cy="56" r="7" fill="#facc15"/>
+          <line x1="146" y1="66" x2="152" y2="108" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+        </g>
+        <line x1="122" y1="98" x2="122" y2="68" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)"/>`;
+      cap = "踵で床を押し、肩から膝まで一直線にお尻を締め上げる動作";
+      break;
+    case "bicep_curl":
+      body = `
+        <circle cx="106" cy="28" r="10" fill="#cbd5e1"/>
+        <rect x="94" y="42" width="24" height="58" rx="8" fill="#94a3b8"/>
+        <line x1="112" y1="48" x2="112" y2="68" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="116" cy="58" rx="6" ry="9" fill="${col}" class="anim-muscle"/>
+        <g class="anim-curl">
+          <line x1="112" y1="66" x2="112" y2="104" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="112" cy="106" r="7" fill="#facc15"/>
+        </g>
+        <path d="M132,102 Q156,82 146,52" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "肘を体側に固定し、反動を使わず巻き上げる動作";
+      break;
+    case "tricep_ext":
+      body = `
+        <circle cx="106" cy="28" r="10" fill="#cbd5e1"/>
+        <rect x="94" y="42" width="24" height="58" rx="8" fill="#94a3b8"/>
+        <line x1="112" y1="46" x2="112" y2="64" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="106" cy="56" rx="5" ry="9" fill="${col}" class="anim-muscle"/>
+        <g class="anim-tridown">
+          <line x1="112" y1="60" x2="148" y2="60" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="150" cy="60" r="6" fill="#facc15"/>
+        </g>
+        <path d="M158,40 Q168,66 154,94" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "肘の位置を固定し、前腕を伸ばして三頭筋を絞り込む動作";
+      break;
+    case "ab_roller":
+      body = `
+        <line x1="28" y1="112" x2="212" y2="112" stroke="#334155" stroke-width="4"/>
+        <line x1="58" y1="108" x2="78" y2="86" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+        <g class="anim-lr">
+          <line x1="78" y1="86" x2="132" y2="74" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+          <ellipse cx="106" cy="84" rx="14" ry="6" transform="rotate(-12 106 84)" fill="${col}" class="anim-muscle"/>
+          <circle cx="144" cy="68" r="9" fill="#cbd5e1"/>
+          <line x1="132" y1="76" x2="152" y2="104" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="154" cy="105" r="8" fill="none" stroke="#facc15" stroke-width="4"/>
+        </g>
+        <line x1="144" y1="42" x2="184" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
+      cap = "腰を反らさず背中をわずかに丸めて前後にコントロールする動作";
+      break;
+    default: // crunch_raise
+      body = `
+        <line x1="32" y1="106" x2="208" y2="106" stroke="#334155" stroke-width="4"/>
+        <path d="M118,96 L154,74 L178,102" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <g class="anim-crunch">
+          <line x1="118" y1="92" x2="72" y2="92" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="60" cy="88" r="9" fill="#cbd5e1"/>
+          <ellipse cx="102" cy="88" rx="12" ry="6" fill="${col}" class="anim-muscle"/>
+        </g>
+        <path d="M62,70 Q76,46 104,48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "息を吐きながら背骨を丸めて腹筋を収縮させる動作";
+      break;
+  }
+
+  return `<svg class="guide-anim-svg" viewBox="0 0 240 126" xmlns="http://www.w3.org/2000/svg">${defs}${body}</svg><div class="guide-anim-caption">${cap}</div>`;
+}
+
 // =========================================================================
 // 動作説明モーダル
 // =========================================================================
@@ -6208,6 +6861,8 @@ function openGuideModal(exerciseId) {
     <span class="meta-badge">${escHtml(ex.equipment || "器具")}</span>
     <span class="meta-badge">${escHtml(ex.type || "種目")}</span>
   `;
+  const animBox = document.getElementById("guideAnimBox");
+  if (animBox) animBox.innerHTML = buildExerciseAnimSvg(ex);
   document.getElementById("guideTargetText").textContent = ex.subTarget || pInfo.label;
   document.getElementById("guideBenefitText").textContent = ex.benefit || "対象部位の筋肥大・筋力向上に効果的です。";
   document.getElementById("guideDescText").textContent = ex.desc || "コントロールした動作でフルレンジを意識して行いましょう。";
@@ -8086,6 +8741,7 @@ function renderAll() {
   updateUndoBtn();
   applyGymFocusModeUI();
   renderDeloadUI();
+  renderWeightStepUI();
   ensureSessionTickLoop();
   updateSessionTimerUI();
   renderAiConfigUI();
@@ -8415,8 +9071,16 @@ function initEvents() {
     const el = document.getElementById(id), cur = parseFloat(el.value) || 0;
     el.value = Math.max(min, Math.min(max, Math.round((cur + delta) * 10) / 10));
   };
-  document.getElementById("btnWeightMinus").onclick = () => stepInp("inpWeight", -2.5, 0, 500);
-  document.getElementById("btnWeightPlus").onclick = () => stepInp("inpWeight", 2.5, 0, 500);
+  document.getElementById("btnWeightMinus").onclick = () => stepInp("inpWeight", -getWeightStep(), 0, 500);
+  document.getElementById("btnWeightPlus").onclick = () => stepInp("inpWeight", getWeightStep(), 0, 500);
+  document.querySelectorAll("#weightStepToggle .weight-step-btn").forEach(btn => {
+    btn.onclick = () => {
+      appState.weightStep = Number(btn.dataset.wstep) === 2 ? 2 : 2.5;
+      saveState();
+      renderWeightStepUI();
+      showToast(`重量刻みを ${appState.weightStep === 2 ? "2.0" : "2.5"}kg に切り替えました`, "info");
+    };
+  });
   document.getElementById("btnRepsMinus").onclick = () => stepInp("inpReps", -1, 1, 200);
   document.getElementById("btnRepsPlus").onclick = () => stepInp("inpReps", 1, 1, 200);
   document.getElementById("btnSetsMinus").onclick = () => stepInp("inpSets", -1, 1, 20);
@@ -8739,12 +9403,12 @@ function initEvents() {
   document.getElementById("inpPlateTarget").oninput = renderPlateCalculator;
   document.getElementById("btnPlateMinus").onclick = () => {
     const el = document.getElementById("inpPlateTarget");
-    el.value = Math.max(0, (parseFloat(el.value) || 0) - 2.5);
+    el.value = Math.max(0, Math.round(((parseFloat(el.value) || 0) - getWeightStep()) * 10) / 10);
     renderPlateCalculator();
   };
   document.getElementById("btnPlatePlus").onclick = () => {
     const el = document.getElementById("inpPlateTarget");
-    el.value = Math.min(400, (parseFloat(el.value) || 0) + 2.5);
+    el.value = Math.min(400, Math.round(((parseFloat(el.value) || 0) + getWeightStep()) * 10) / 10);
     renderPlateCalculator();
   };
   document.getElementById("btnClosePlate").onclick = closePlateModal;
