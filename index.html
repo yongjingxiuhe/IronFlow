@@ -2860,7 +2860,10 @@
         <label class="field-label" for="inpRemNote">予定メモ（任意）</label>
         <input type="text" id="inpRemNote" placeholder="例：ベンチプレス70kg挑戦！">
       </div>
-      <button class="action-btn btn-green" id="btnSaveReminder">💾 次回リマインドを保存</button>
+      <div class="form-row" style="margin-bottom:8px;">
+        <button class="action-btn btn-green" id="btnSaveReminder" style="margin-bottom:0;">💾 次回リマインドを保存</button>
+        <button class="action-btn btn-secondary" id="btnClearReminder" style="margin-bottom:0;">🗑 予定をクリア</button>
+      </div>
       <div class="form-row">
         <button class="action-btn btn-primary" id="btnOpenGoogleCal" style="margin-bottom:0;">📅 Googleカレンダーへ登録</button>
         <button class="action-btn btn-gold" id="btnDownloadIcs" style="margin-bottom:0;">📆 スマホ標準カレンダー (.ics)</button>
@@ -3238,7 +3241,7 @@
       </div>
     </div>
     <div class="stepper-card" style="margin-bottom:10px;">
-      <div class="stepper-lbl"><span>目標合計重量 (kg)</span><span id="platePerSideLbl" style="color:var(--gold);">片側: 0kg</span></div>
+      <div class="stepper-lbl"><span>目標合計重量 (kg)<span class="weight-step-toggle" id="plateStepToggle"><button type="button" class="weight-step-btn active" data-wstep="2.5">2.5</button><button type="button" class="weight-step-btn" data-wstep="2">2.0</button></span></span><span id="platePerSideLbl" style="color:var(--gold);">片側: 0kg</span></div>
       <div class="stepper-ctrl">
         <button class="btn-step" id="btnPlateMinus">−2.5</button>
         <input type="number" enterkeyhint="done" class="stepper-input" id="inpPlateTarget" step="0.5" min="0" max="400" value="70">
@@ -3701,9 +3704,9 @@ function createDefaultState() {
     lastBackupAt: null,
     backupWorkoutCount: 0,
     reminder: {
-      nextDate: addDaysStr(todayStr(), 2),
+      nextDate: "",
       nextTime: "19:00",
-      parts: ["chest", "arms"],
+      parts: [],
       note: ""
     }
   };
@@ -4869,8 +4872,9 @@ function calculateRecommendation(exerciseId, goal, bodyWeight, dateStr) {
   const targetMin = isHyp ? 8 : 4;
   const targetSets = isHyp ? 3 : 4;
   const isSmallEx = !ex.bw && (ex.bwRatio <= 0.35 || ex.type === "アイソレーション");
-  const incStep = isSmallEx ? 1.0 : 2.5;
-  const roundUnit = isSmallEx ? 1.0 : 2.5;
+  const userStep = getWeightStep();
+  const incStep = isSmallEx ? 1.0 : userStep;
+  const roundUnit = isSmallEx ? 1.0 : userStep;
 
   // 自重種目
   if (ex.bw) {
@@ -5860,9 +5864,10 @@ function updateRecommendationAndApply(autoApply = true) {
   if (wLbl) wLbl.textContent = isAssist ? "アシスト重量 (kg)" : (isDualDb ? "片方重量 (kg)" : "重量 (kg)");
   const btnPlateInp = document.getElementById("btnOpenPlateFromInput");
   if (btnPlateInp) btnPlateInp.style.display = isPlateExercise(ex) ? "inline-block" : "none";
+  const stepDisp = getWeightStep() === 2 ? "2.0kg刻み" : "2.5kg刻み";
   document.getElementById("bwHintBadge").textContent = isAssist
     ? `実負荷 ${rec.effWeight ?? Math.max(0, Math.round((bw - rec.weight) * 10) / 10)}kg`
-    : (rec.isBw ? "自重(加重分kg)" : (isDualDb ? `片方×2=計${rec.weight}kg` : (ex.bwRatio <= 0.35 ? "1kg刻み" : "2.5kg刻み")));
+    : (rec.isBw ? "自重(加重分kg)" : (isDualDb ? `片方×2=計${rec.weight}kg (${stepDisp})` : stepDisp));
   document.getElementById("recMainText").textContent = isAssist
     ? `アシスト ${rec.weight}kg（実負荷 ${rec.effWeight}kg）× ${rec.reps}${unitRep} × ${rec.sets}セット` + (rec.est1RM ? `（実1RM: ${rec.est1RM.toFixed(1)}kg）` : "")
     : (rec.isBw
@@ -6475,7 +6480,7 @@ function renderTodayEntries() {
 
 
 // =========================================================================
-// v8.2: 重量刻み幅UI ＆ 各種目の動作アニメーションSVG
+// v8.3: 重量刻み幅UI ＆ 棒人間・2関節連動・器具別 動作アニメーションSVG
 // =========================================================================
 function getWeightStep() {
   return appState.weightStep === 2 ? 2 : 2.5;
@@ -6484,7 +6489,7 @@ function getWeightStep() {
 function renderWeightStepUI() {
   const step = getWeightStep();
   const lbl = step === 2 ? "2.0" : "2.5";
-  document.querySelectorAll("#weightStepToggle .weight-step-btn").forEach(b => {
+  document.querySelectorAll("#weightStepToggle .weight-step-btn, #plateStepToggle .weight-step-btn").forEach(b => {
     b.classList.toggle("active", Number(b.dataset.wstep) === step);
   });
   const btnM = document.getElementById("btnWeightMinus");
@@ -6497,354 +6502,988 @@ function renderWeightStepUI() {
   if (btnPP) btnPP.textContent = `＋${lbl}`;
 }
 
-function getExerciseAnimPattern(ex) {
-  if (!ex) return "bench_press";
+// SMILアニメーションヘルパー（肩→肘→手首・股関節→膝→足首を正確に連動）
+function smilA(attr, v0, v1, dur = "2.2s") {
+  if (v0 === v1) return "";
+  return `<animate attributeName="${attr}" values="${v0};${v1};${v0}" dur="${dur}" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" repeatCount="indefinite"/>`;
+}
+function aLine(p0a, p0b, p1a, p1b, stroke, w = 5.5, extra = "") {
+  const [x1a, y1a] = p0a, [x2a, y2a] = p0b, [x1b, y1b] = p1a, [x2b, y2b] = p1b;
+  return `<line x1="${x1a}" y1="${y1a}" x2="${x2a}" y2="${y2a}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" ${extra}>${smilA("x1", x1a, x1b)}${smilA("y1", y1a, y1b)}${smilA("x2", x2a, x2b)}${smilA("y2", y2a, y2b)}</line>`;
+}
+function aCircle(p0, p1, r, fill, stroke = "none", sw = 0, cls = "") {
+  const [x0, y0] = p0, [x1, y1] = p1;
+  return `<circle cx="${x0}" cy="${y0}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="${cls}">${smilA("cx", x0, x1)}${smilA("cy", y0, y1)}</circle>`;
+}
+function aJoint(p0, p1, col = "#38bdf8") {
+  return aCircle(p0, p1, 3.2, col);
+}
+// 横向きバーベル（断面プレート円＋中心シャフト）
+function aBarbellEnd(p0, p1, r = 11) {
+  return aCircle(p0, p1, r, "rgba(250,204,21,0.22)", "#facc15", 3.5) + aCircle(p0, p1, 3, "#facc15");
+}
+// ダンベル（小型ウェイト）
+function aDumbbell(p0, p1) {
+  const [x0, y0] = p0, [x1, y1] = p1;
+  return `<g>
+    <rect x="${x0 - 8}" y="${y0 - 4}" width="16" height="8" rx="3" fill="#facc15" stroke="#0b132b" stroke-width="1">
+      ${smilA("x", x0 - 8, x1 - 8)}${smilA("y", y0 - 4, y1 - 4)}
+    </rect>
+  </g>`;
+}
+// 正面バーベル（左右手首を結ぶ水平バー＋両端プレート）
+function aFrontBarbell(l0, r0, l1, r1) {
+  const [lx0, ly0] = l0, [rx0, ry0] = r0, [lx1, ly1] = l1, [rx1, ry1] = r1;
+  return `
+    ${aLine([lx0 - 16, ly0], [rx0 + 16, ry0], [lx1 - 16, ly1], [rx1 + 16, ry1], "#facc15", 4)}
+    <rect x="${lx0 - 20}" y="${ly0 - 9}" width="6" height="18" rx="2" fill="#facc15">${smilA("x", lx0 - 20, lx1 - 20)}${smilA("y", ly0 - 9, ly1 - 9)}</rect>
+    <rect x="${rx0 + 14}" y="${ry0 - 9}" width="6" height="18" rx="2" fill="#facc15">${smilA("x", rx0 + 14, rx1 + 14)}${smilA("y", ry0 - 9, ry1 - 9)}</rect>
+  `;
+}
+
+function getExerciseAnimKey(ex) {
+  if (!ex) return "bench_bb";
   const id = ex.id || "";
   const name = ex.name || "";
-  if (/インクライン/.test(name) && /プレス/.test(name)) return "incline_press";
-  if (/フライ|クロスオーバー/.test(name) && ex.part === "chest") return "chest_fly";
-  if (/ディップス/.test(name)) return "dips";
-  if (/腕立て/.test(name)) return "pushup";
-  if (/ベンチプレス|ダンベルプレス|チェストプレス/.test(name)) return "bench_press";
-  if (/懸垂|ラットプル/.test(name)) return "lat_pull";
-  if (/プルオーバー|ストレートアーム/.test(name)) return "pullover";
-  if (/シュラッグ/.test(name)) return "shrug";
-  if (/デッドリフト|プルスルー|バックエクステンション/.test(name)) return "deadlift";
-  if (/ロウ/.test(name) && ex.part === "back") return "cable_row";
-  if (/リア|フェイスプル/.test(name)) return "rear_fly";
-  if (/レイズ|アップライト/.test(name) && ex.part === "shoulders") return "side_raise";
-  if (/ショルダープレス|オーバーヘッドプレス|アーノルド/.test(name)) return "shoulder_press";
-  if (/ヒップスラスト/.test(name)) return "hip_thrust";
-  if (/レッグエクステンション|レッグカール|アブダクション|アダクション|キックバック|カーフ/.test(name)) return "leg_ext_curl";
-  if (/スクワット|レッグプレス|ランジ/.test(name)) return "squat";
-  if (/カール/.test(name) && ex.part === "arms") return "bicep_curl";
-  if (/プレスダウン|トライセプス|スカルクラッシャー/.test(name)) return "tricep_ext";
-  if (/アブローラー|膝コロ|プランク/.test(name)) return "ab_roller";
-  if (ex.part === "abs") return "crunch_raise";
-  if (ex.part === "chest") return "bench_press";
-  if (ex.part === "back") return "cable_row";
-  if (ex.part === "shoulders") return "side_raise";
-  if (ex.part === "legs") return "squat";
-  if (ex.part === "arms") return "bicep_curl";
-  return "bench_press";
+  const eq = ex.equipment || "";
+  const part = ex.part || "";
+
+  // 胸
+  if (id === "ex_chest_machine" || id === "ex_machine_inc_press") return "chest_machine";
+  if (id === "ex_cable_chest_press") return "cable_chest_press";
+  if (id === "ex_pec_fly") return "pec_fly_machine";
+  if (id === "ex_db_fly" || id === "ex_inc_cable_fly") return "db_fly";
+  if (id === "ex_cable_cross" || id === "ex_low_cable_fly") return "cable_cross";
+  if (id === "ex_dips_chest" || id === "ex_assist_dips_chest" || id === "ex_assist_dips_tri") return /アシスト/.test(name) ? "assist_dips" : "dips";
+  if (id === "ex_pushup") return "pushup";
+  if (id === "ex_inc_db_press") return "inc_db";
+  if (id === "ex_inc_bench" || id === "ex_inc_smith_bench") return "inc_bb";
+  if (id === "ex_db_press") return "bench_db";
+  if (id === "ex_bench" || id === "ex_smith_bench" || id === "ex_decline_bench" || id === "ex_narrow_bench") return "bench_bb";
+
+  // 背中
+  if (id === "ex_pullup" || id === "ex_assist_pullup" || id === "ex_assist_chinup_under") return /アシスト/.test(name) ? "assist_pullup" : "pullup";
+  if (id === "ex_latpull" || id === "ex_latpull_narrow" || id === "ex_cable_lat_onearm") return "lat_pull";
+  if (id === "ex_seated_row" || id === "ex_cable_high_row") return "seated_cable_row";
+  if (id === "ex_machine_row" || id === "ex_machine_high_row") return "machine_row";
+  if (id === "ex_bent_row" || id === "ex_tbar_row") return "bent_row_bb";
+  if (id === "ex_onehand_row") return "onehand_db_row";
+  if (id === "ex_straight_arm" || id === "ex_cable_pullover") return "cable_pullover";
+  if (id === "ex_deadlift" || id === "ex_rdl") return "deadlift_bb";
+  if (id === "ex_back_ext") return "back_ext";
+  if (id === "ex_shrug") return "shrug_db";
+
+  // 肩
+  if (id === "ex_ohp" || id === "ex_smith_shpress") return "ohp_bb";
+  if (id === "ex_db_shpress" || id === "ex_arnold") return "shpress_db";
+  if (id === "ex_machine_shpress") return "shpress_machine";
+  if (id === "ex_side_raise") return "side_raise_db";
+  if (id === "ex_cable_side") return "side_raise_cable";
+  if (id === "ex_lateral_raise_machine") return "side_raise_machine";
+  if (id === "ex_front_raise" || id === "ex_cable_front_raise") return eq === "ケーブル" ? "front_raise_cable" : "front_raise_db";
+  if (id === "ex_rear_raise") return "rear_raise_db";
+  if (id === "ex_cable_rear_fly" || id === "ex_facepull") return "facepull_cable";
+  if (id === "ex_rear_delt_machine") return "rear_delt_machine";
+  if (id === "ex_upright" || id === "ex_cable_upright_row") return "upright_row";
+
+  // 足
+  if (id === "ex_squat" || id === "ex_smith_squat") return "squat_bb";
+  if (id === "ex_cable_goblet_squat") return "squat_cable";
+  if (id === "ex_bulgarian") return "bulgarian_db";
+  if (id === "ex_lunge") return "lunge_db";
+  if (id === "ex_legpress" || id === "ex_hack_squat") return "leg_press";
+  if (id === "ex_leg_ext") return "leg_ext";
+  if (id === "ex_leg_curl" || id === "ex_seated_leg_curl") return "leg_curl";
+  if (id === "ex_hip_thrust") return "hip_thrust";
+  if (id === "ex_calf_raise" || id === "ex_seated_calf") return "calf_raise";
+  if (id === "ex_cable_pull_through") return "pull_through";
+  if (id === "ex_cable_kickback") return "kickback_cable";
+  if (id === "ex_hip_abduction" || id === "ex_hip_adduction") return "hip_abd_add";
+
+  // 腕
+  if (id === "ex_bb_curl") return "curl_bb";
+  if (id === "ex_db_curl" || id === "ex_hammer_curl") return "curl_db";
+  if (id === "ex_inc_db_curl") return "curl_inc_db";
+  if (id === "ex_preacher_curl" || id === "ex_machine_bicep_curl") return "curl_preacher";
+  if (id === "ex_cable_curl" || id === "ex_cable_hammer_curl" || id === "ex_cable_bayesian_curl") return "curl_cable";
+  if (id === "ex_cable_pushdown" || id === "ex_cable_onearm_pushdown") return "tri_pushdown";
+  if (id === "ex_skullcrusher") return "tri_skull";
+  if (id === "ex_oh_tri_ext" || id === "ex_cable_oh_tri") return eq === "ケーブル" ? "tri_oh_cable" : "tri_oh_db";
+
+  // 腹筋
+  if (id === "ex_abroller_stand" || id === "ex_abroller_knee") return "ab_roller";
+  if (id === "ex_crunch" || id === "ex_cable_crunch") return eq === "ケーブル" ? "cable_crunch" : "crunch";
+  if (id === "ex_hanging_leg") return "hanging_leg";
+  if (id === "ex_dragonflag") return "dragonflag";
+  if (id === "ex_plank") return "plank";
+  if (id === "ex_russian_twist" || id === "ex_cable_woodchop" || id === "ex_cable_pallof_press" || id === "ex_side_bend") return "core_twist";
+
+  // カスタム種目フォールバック（名前・器具・部位で推定）
+  if (part === "chest") {
+    if (eq === "ダンベル") return /フライ/.test(name) ? "db_fly" : (/インクライン/.test(name) ? "inc_db" : "bench_db");
+    if (eq === "マシン") return /フライ/.test(name) ? "pec_fly_machine" : "chest_machine";
+    if (eq === "ケーブル") return /プレス/.test(name) ? "cable_chest_press" : "cable_cross";
+    return /インクライン/.test(name) ? "inc_bb" : "bench_bb";
+  }
+  if (part === "back") {
+    if (eq === "ダンベル") return "onehand_db_row";
+    if (eq === "マシン") return /懸垂/.test(name) ? "assist_pullup" : "machine_row";
+    if (eq === "ケーブル") return /プル/.test(name) ? "lat_pull" : "seated_cable_row";
+    return /デッド/.test(name) ? "deadlift_bb" : "bent_row_bb";
+  }
+  if (part === "shoulders") {
+    if (/プレス/.test(name)) return eq === "ダンベル" ? "shpress_db" : (eq === "マシン" ? "shpress_machine" : "ohp_bb");
+    if (/リア|フェイス/.test(name)) return eq === "マシン" ? "rear_delt_machine" : "rear_raise_db";
+    return eq === "ケーブル" ? "side_raise_cable" : "side_raise_db";
+  }
+  if (part === "legs") {
+    if (/ブルガリアン/.test(name)) return "bulgarian_db";
+    if (/ランジ/.test(name)) return "lunge_db";
+    if (/プレス|ハック/.test(name)) return "leg_press";
+    if (/エクステンション/.test(name)) return "leg_ext";
+    if (/カール/.test(name)) return "leg_curl";
+    return "squat_bb";
+  }
+  if (part === "arms") {
+    if (/三頭|トライ|プレスダウン|スカル/.test(name)) return eq === "ケーブル" ? "tri_pushdown" : "tri_oh_db";
+    return eq === "ダンベル" ? "curl_db" : (eq === "ケーブル" ? "curl_cable" : "curl_bb");
+  }
+  return "crunch";
 }
 
 function buildExerciseAnimSvg(ex) {
-  const pat = getExerciseAnimPattern(ex);
+  const key = getExerciseAnimKey(ex);
   const col = (PARTS[ex.part] || PARTS.chest).color;
+  const bodyCol = "#cbd5e1";
+  const limbCol = "#f1f5f9";
+  const eqCol = "#475569";
   const defs = `<defs>
     <marker id="ifArr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
       <path d="M0,1 L10,5 L0,9 z" fill="#38bdf8"/>
     </marker>
   </defs>`;
-  let body = "";
-  let cap = "動作軌道イメージ（青矢印：動かす方向 ／ 点滅部：主な対象筋）";
+  const floor = `<line x1="20" y1="114" x2="220" y2="114" stroke="#334155" stroke-width="2"/>`;
+  let svg = "";
+  let cap = "棒人間フォーム軌道（青矢印：動かす方向 ／ 点滅：主な対象筋）";
 
-  switch (pat) {
-    case "bench_press":
-      body = `
-        <rect x="42" y="88" width="156" height="8" rx="4" fill="#334155"/>
-        <rect x="64" y="96" width="8" height="22" rx="3" fill="#334155"/>
-        <rect x="168" y="96" width="8" height="22" rx="3" fill="#334155"/>
-        <circle cx="62" cy="76" r="10" fill="#cbd5e1"/>
-        <rect x="74" y="74" width="66" height="13" rx="6" fill="#94a3b8"/>
-        <path d="M140,80 L176,84 L182,114" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" fill="none"/>
-        <ellipse cx="102" cy="76" rx="14" ry="6" fill="${col}" class="anim-muscle"/>
-        <g class="anim-updown">
-          <line x1="94" y1="74" x2="94" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="110" y1="74" x2="110" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="72" y1="52" x2="132" y2="52" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
-          <rect x="68" y="42" width="7" height="20" rx="2" fill="#facc15"/>
-          <rect x="129" y="42" width="7" height="20" rx="2" fill="#facc15"/>
-        </g>
-        <line x1="156" y1="58" x2="156" y2="24" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "胸のラインへ下ろし、垂直に押し上げる動作";
+  switch (key) {
+    case "bench_bb":
+      // 横向き仰向けベンチプレス：バーベル断面（円）が胸上から真上へ上下、肘が体側下方へ曲がる
+      svg = `${floor}
+        <rect x="44" y="84" width="118" height="8" rx="3" fill="${eqCol}"/>
+        <line x1="60" y1="92" x2="60" y2="114" stroke="${eqCol}" stroke-width="5"/>
+        <line x1="146" y1="92" x2="146" y2="114" stroke="${eqCol}" stroke-width="5"/>
+        <circle cx="58" cy="74" r="8" fill="${bodyCol}"/>
+        <line x1="67" y1="78" x2="148" y2="80" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="148" y1="80" x2="178" y2="82" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="178" y1="82" x2="180" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="94" cy="76" rx="13" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([82,78], [76,94], [82,78], [94,54], limbCol, 5)}
+        ${aLine([76,94], [98,66], [94,54], [98,28], limbCol, 5)}
+        ${aJoint([76,94], [94,54])}
+        ${aBarbellEnd([98,64], [98,26], 11)}
+        <line x1="126" y1="64" x2="126" y2="26" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "横から見たバーベル軌道：胸のラインへ下ろし、真上へ押し上げる";
       break;
-    case "incline_press":
-      body = `
-        <line x1="56" y1="54" x2="128" y2="96" stroke="#334155" stroke-width="9" stroke-linecap="round"/>
-        <line x1="128" y1="96" x2="178" y2="96" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="70" cy="48" r="9" fill="#cbd5e1"/>
-        <line x1="78" y1="58" x2="128" y2="86" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
-        <ellipse cx="96" cy="64" rx="11" ry="6" transform="rotate(30 96 64)" fill="${col}" class="anim-muscle"/>
-        <g class="anim-diagup">
-          <line x1="98" y1="64" x2="108" y2="42" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="88" y1="40" x2="128" y2="40" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
-          <rect x="85" y="32" width="6" height="16" rx="2" fill="#facc15"/>
-          <rect x="125" y="32" width="6" height="16" rx="2" fill="#facc15"/>
-        </g>
-        <line x1="146" y1="58" x2="158" y2="26" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "30°前後の斜め姿勢で大胸筋上部へ押し上げる動作";
+
+    case "bench_db":
+      // 正面視点のダンベルプレス：ベンチ上に仰向け、両手のダンベルを外へ広げて下ろし弧を描いて上で閉じる
+      svg = `${floor}
+        <rect x="104" y="84" width="32" height="30" rx="4" fill="${eqCol}"/>
+        <circle cx="120" cy="68" r="8" fill="${bodyCol}"/>
+        <rect x="98" y="76" width="44" height="12" rx="6" fill="${bodyCol}"/>
+        <ellipse cx="120" cy="78" rx="15" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([100,80], [66,86], [100,80], [92,54], limbCol, 5)}
+        ${aLine([66,86], [68,58], [92,54], [104,28], limbCol, 5)}
+        ${aLine([140,80], [174,86], [140,80], [148,54], limbCol, 5)}
+        ${aLine([174,86], [172,58], [148,54], [136,28], limbCol, 5)}
+        ${aDumbbell([68,56], [104,26])}
+        ${aDumbbell([172,56], [136,26])}
+        <path d="M68,48 Q84,26 104,20" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <path d="M172,48 Q156,26 136,20" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "正面から見たダンベルプレス：深く下ろし、弧を描いて上で寄せる";
       break;
-    case "chest_fly":
-      body = `
-        <circle cx="120" cy="34" r="10" fill="#cbd5e1"/>
-        <rect x="102" y="48" width="36" height="46" rx="10" fill="#94a3b8"/>
-        <ellipse cx="120" cy="64" rx="15" ry="9" fill="${col}" class="anim-muscle"/>
-        <g class="anim-fly-l">
-          <line x1="102" y1="64" x2="54" y2="64" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="52" cy="64" r="6" fill="#facc15"/>
-        </g>
-        <g class="anim-fly-r">
-          <line x1="138" y1="64" x2="186" y2="64" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="188" cy="64" r="6" fill="#facc15"/>
-        </g>
-        <path d="M58,86 Q120,104 182,86" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "肘を軽く曲げたまま、弧を描いて胸の前で閉じる動作";
+
+    case "inc_bb":
+    case "inc_db":
+      // 横向き30°インクラインベンチ
+      const isDbInc = key === "inc_db";
+      svg = `${floor}
+        <line x1="60" y1="54" x2="124" y2="90" stroke="${eqCol}" stroke-width="8" stroke-linecap="round"/>
+        <line x1="124" y1="90" x2="162" y2="90" stroke="${eqCol}" stroke-width="7" stroke-linecap="round"/>
+        <line x1="74" y1="64" x2="74" y2="114" stroke="${eqCol}" stroke-width="4"/>
+        <line x1="148" y1="92" x2="148" y2="114" stroke="${eqCol}" stroke-width="4"/>
+        <circle cx="70" cy="46" r="8" fill="${bodyCol}"/>
+        <line x1="77" y1="54" x2="126" y2="83" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="126" y1="83" x2="164" y2="85" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="164" y1="85" x2="166" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="94" cy="62" rx="11" ry="5" transform="rotate(30 94 62)" fill="${col}" class="anim-muscle"/>
+        ${aLine([86,60], [88,78], [86,60], [100,42], limbCol, 5)}
+        ${aLine([88,78], [108,54], [100,42], [108,20], limbCol, 5)}
+        ${aJoint([88,78], [100,42])}
+        ${isDbInc ? aDumbbell([108,52], [108,18]) : aBarbellEnd([108,52], [108,18], 10)}
+        <line x1="136" y1="54" x2="136" y2="20" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = isDbInc ? "30°ベンチでダンベルを鎖骨上から真上へ押し上げる" : "30°ベンチでバーベルを鎖骨下へ下ろし、真上へ押し上げる";
       break;
+
+    case "chest_machine":
+      // 横向きチェストプレスマシン：シートに座り背もたれに密着、前方へハンドルを水平に押す
+      svg = `${floor}
+        <rect x="64" y="34" width="10" height="58" rx="4" fill="${eqCol}"/>
+        <rect x="64" y="84" width="46" height="8" rx="3" fill="${eqCol}"/>
+        <line x1="84" y1="92" x2="84" y2="114" stroke="${eqCol}" stroke-width="5"/>
+        <rect x="44" y="24" width="14" height="88" rx="3" fill="#1e293b" stroke="${eqCol}" stroke-width="2"/>
+        <circle cx="84" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="82" y1="45" x2="82" y2="82" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="82" y1="82" x2="114" y2="84" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="114" y1="84" x2="116" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="90" cy="56" rx="7" ry="10" fill="${col}" class="anim-muscle"/>
+        ${aLine([84,52], [80,68], [84,52], [114,54], limbCol, 5)}
+        ${aLine([80,68], [104,58], [114,54], [146,56], limbCol, 5)}
+        ${aJoint([80,68], [114,54])}
+        ${aLine([104,48], [104,68], [146,46], [146,66], "#facc15", 5)}
+        ${aLine([104,58], [52,32], [146,56], [52,32], "#64748b", 3)}
+        <line x1="112" y1="36" x2="152" y2="36" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "マシン座位：背中をパッドに密着させ、レバーハンドルを前方へ押し出す";
+      break;
+
+    case "cable_chest_press":
+      // 横向き立位ケーブルチェストプレス：後方プーリーからワイヤーを前方へ押す
+      svg = `${floor}
+        <rect x="34" y="20" width="8" height="94" rx="2" fill="${eqCol}"/>
+        <circle cx="42" cy="56" r="4" fill="#facc15"/>
+        <circle cx="114" cy="34" r="8" fill="${bodyCol}"/>
+        <line x1="112" y1="43" x2="106" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="106" y1="78" x2="90" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="106" y1="78" x2="128" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="116" cy="54" rx="7" ry="10" fill="${col}" class="anim-muscle"/>
+        ${aLine([42,56], [118,58], [42,56], [164,58], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([112,50], [98,64], [112,50], [138,54], limbCol, 5)}
+        ${aLine([98,64], [118,58], [138,54], [164,58], limbCol, 5)}
+        ${aCircle([118,58], [164,58], 4.5, "#facc15")}
+        <line x1="126" y1="38" x2="168" y2="38" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ケーブル：一歩前へ出て、後方からの張力に抗い前方へ押し出す";
+      break;
+
+    case "pec_fly_machine":
+      // 俯瞰/正面ペックフライマシン：背もたれに座り左右アームを胸の前で閉じる
+      svg = `
+        <rect x="94" y="84" width="52" height="12" rx="4" fill="${eqCol}"/>
+        <circle cx="120" cy="70" r="10" fill="${bodyCol}"/>
+        <ellipse cx="120" cy="60" rx="18" ry="8" fill="${col}" class="anim-muscle"/>
+        ${aLine([102,68], [64,62], [102,68], [94,36], limbCol, 5.5)}
+        ${aLine([64,62], [58,42], [94,36], [112,24], limbCol, 5.5)}
+        ${aLine([138,68], [176,62], [138,68], [146,36], limbCol, 5.5)}
+        ${aLine([176,62], [182,42], [146,36], [128,24], limbCol, 5.5)}
+        ${aCircle([58,42], [112,24], 5, "#facc15")}
+        ${aCircle([182,42], [128,24], 5, "#facc15")}
+        <path d="M56,34 Q82,16 112,16" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <path d="M184,34 Q158,16 128,16" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <text x="120" y="114" fill="#94a3b8" font-size="10" text-anchor="middle" font-weight="700">▲ 上から見た動作（肘を前に閉じる）</text>`;
+      cap = "ペックフライ（上から見た図）：肘を軽く曲げ、胸の前で大きく閉じる";
+      break;
+
+    case "db_fly":
+      // 正面仰向けダンベルフライ：腕を大きく外へ開き胸の上で閉じる
+      svg = `${floor}
+        <rect x="104" y="86" width="32" height="28" rx="4" fill="${eqCol}"/>
+        <circle cx="120" cy="70" r="8" fill="${bodyCol}"/>
+        <rect x="98" y="78" width="44" height="12" rx="6" fill="${bodyCol}"/>
+        <ellipse cx="120" cy="80" rx="16" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([100,82], [52,78], [100,82], [104,34], limbCol, 5)}
+        ${aLine([140,82], [188,78], [140,82], [136,34], limbCol, 5)}
+        ${aDumbbell([52,78], [104,32])}
+        ${aDumbbell([188,78], [136,32])}
+        <path d="M52,66 Q66,34 100,26" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <path d="M188,66 Q174,34 140,26" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "ダンベルフライ：肘を軽く曲げたまま大きく開き、胸上で閉じる";
+      break;
+
+    case "cable_cross":
+      // 正面立位ケーブルクロスオーバー
+      svg = `${floor}
+        <rect x="26" y="16" width="7" height="98" rx="2" fill="${eqCol}"/>
+        <rect x="207" y="16" width="7" height="98" rx="2" fill="${eqCol}"/>
+        <circle cx="120" cy="30" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="38" x2="120" y2="76" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="120" y1="76" x2="108" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="120" y1="76" x2="132" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="120" cy="52" rx="14" ry="8" fill="${col}" class="anim-muscle"/>
+        ${aLine([33,26], [62,54], [33,26], [114,72], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([207,26], [178,54], [207,26], [126,72], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([108,46], [62,54], [108,46], [114,72], limbCol, 5)}
+        ${aLine([132,46], [178,54], [132,46], [126,72], limbCol, 5)}
+        ${aCircle([62,54], [114,72], 4.5, "#facc15")}
+        ${aCircle([178,54], [126,72], 4.5, "#facc15")}`;
+      cap = "ケーブルクロス：左右プーリーから胸の前〜おへそ前で絞り込む";
+      break;
+
     case "dips":
-      body = `
-        <line x1="82" y1="54" x2="82" y2="118" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
-        <line x1="158" y1="54" x2="158" y2="118" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
-        <line x1="74" y1="54" x2="94" y2="54" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
-        <line x1="146" y1="54" x2="166" y2="54" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
-        <g class="anim-downup">
-          <circle cx="120" cy="24" r="9" fill="#cbd5e1"/>
-          <rect x="106" y="36" width="28" height="36" rx="8" fill="#94a3b8"/>
-          <ellipse cx="120" cy="48" rx="12" ry="7" fill="${col}" class="anim-muscle"/>
-          <line x1="106" y1="42" x2="86" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="134" y1="42" x2="154" y2="54" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="114" y1="72" x2="112" y2="96" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-          <line x1="126" y1="72" x2="128" y2="96" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
-        </g>
-        <line x1="184" y1="36" x2="184" y2="74" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "身体をコントロールして沈み込み、真上へ押し上げる動作";
+    case "assist_dips":
+      // 横向きディップス（平行棒を握って身体が上下）
+      const isAstDips = key === "assist_dips";
+      svg = `${floor}
+        <line x1="88" y1="58" x2="88" y2="114" stroke="${eqCol}" stroke-width="5"/>
+        <line x1="152" y1="58" x2="152" y2="114" stroke="${eqCol}" stroke-width="5"/>
+        <line x1="80" y1="58" x2="160" y2="58" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+        ${isAstDips ? `<g>${aLine([96,96], [136,96], [96,110], [136,110], "#14b8a6", 6)}</g>` : ""}
+        ${aCircle([120,22], [120,40], 8, bodyCol)}
+        ${aLine([120,30], [118,64], [120,48], [118,82], bodyCol, 6)}
+        ${aLine([118,64], [116,92], [118,82], [116,106], bodyCol, 5)}
+        ${aCircle([120,44], [120,62], 8, col, "none", 0, "anim-muscle")}
+        ${aLine([120,36], [110,48], [120,54], [98,46], limbCol, 5)}
+        ${aLine([110,48], [112,58], [98,46], [112,58], limbCol, 5)}
+        <line x1="176" y1="30" x2="176" y2="66" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = isAstDips ? "アシストディップス：膝パッドの補助を受け、肘を曲げて上下する" : "ディップス：バーを支点に肘を曲げ、身体を沈めて押し上げる";
       break;
+
     case "pushup":
-      body = `
-        <line x1="32" y1="108" x2="208" y2="108" stroke="#334155" stroke-width="4"/>
-        <g class="anim-downup">
-          <circle cx="64" cy="60" r="9" fill="#cbd5e1"/>
-          <line x1="74" y1="64" x2="178" y2="94" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
-          <ellipse cx="96" cy="74" rx="12" ry="6" transform="rotate(16 96 74)" fill="${col}" class="anim-muscle"/>
-          <line x1="88" y1="72" x2="84" y2="92" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-        </g>
-        <line x1="42" y1="54" x2="42" y2="92" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "頭から踵まで一直線を保って上下する動作";
+      // 横向き腕立て伏せ
+      svg = `${floor}
+        ${aCircle([64,62], [64,88], 7.5, bodyCol)}
+        ${aLine([72,66], [186,108], [72,92], [186,108], bodyCol, 6)}
+        ${aCircle([92,76], [92,98], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([84,72], [80,92], [84,96], [70,96], limbCol, 5)}
+        ${aLine([80,92], [84,112], [70,96], [84,112], limbCol, 5)}
+        <line x1="42" y1="58" x2="42" y2="94" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "腕立て伏せ：頭から踵まで一直線のまま、胸を床へ近づけて押し返す";
       break;
+
+    case "pullup":
+    case "assist_pullup":
+      // 正面懸垂：上のバーは固定、身体が上下
+      const isAstPull = key === "assist_pullup";
+      svg = `
+        <line x1="52" y1="16" x2="188" y2="16" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+        ${isAstPull ? aLine([98,108], [142,108], [98,84], [142,84], "#14b8a6", 6) : ""}
+        ${aCircle([120,52], [120,28], 8, bodyCol)}
+        ${aLine([120,60], [120,94], [120,36], [120,70], bodyCol, 6)}
+        ${aLine([120,94], [112,116], [120,70], [112,92], bodyCol, 5)}
+        ${aLine([120,94], [128,116], [120,70], [128,92], bodyCol, 5)}
+        ${aCircle([108,74], [108,50], 6, col, "none", 0, "anim-muscle")}
+        ${aCircle([132,74], [132,50], 6, col, "none", 0, "anim-muscle")}
+        ${aLine([108,64], [92,40], [108,40], [82,42], limbCol, 5)}
+        ${aLine([92,40], [84,16], [82,42], [84,16], limbCol, 5)}
+        ${aLine([132,64], [148,40], [132,40], [158,42], limbCol, 5)}
+        ${aLine([148,40], [156,16], [158,42], [156,16], limbCol, 5)}
+        <line x1="196" y1="60" x2="196" y2="28" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = isAstPull ? "アシスト懸垂：膝パッド補助で、胸をバーへ引き上げる" : "懸垂：肘を斜め下へ引き、胸をバーへ近づける";
+      break;
+
     case "lat_pull":
-      body = `
-        <line x1="56" y1="16" x2="184" y2="16" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
-        <circle cx="120" cy="54" r="9" fill="#cbd5e1"/>
-        <rect x="104" y="66" width="32" height="44" rx="9" fill="#94a3b8"/>
-        <ellipse cx="106" cy="82" rx="7" ry="14" fill="${col}" class="anim-muscle"/>
-        <ellipse cx="134" cy="82" rx="7" ry="14" fill="${col}" class="anim-muscle"/>
-        <g class="anim-downup">
-          <line x1="74" y1="24" x2="166" y2="24" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
-          <line x1="82" y1="24" x2="104" y2="68" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="158" y1="24" x2="136" y2="68" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-        </g>
-        <line x1="192" y1="26" x2="192" y2="66" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "胸を張り、肘を脇腹へ引き下げる垂直プル動作";
+      // 正面ラットプルダウン：身体固定、上のバーを引き下げる
+      svg = `${floor}
+        <line x1="120" y1="6" x2="120" y2="26" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,2"/>
+        <rect x="96" y="96" width="48" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="120" cy="54" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="62" x2="120" y2="96" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="108" cy="78" rx="6" ry="12" fill="${col}" class="anim-muscle"/>
+        <ellipse cx="132" cy="78" rx="6" ry="12" fill="${col}" class="anim-muscle"/>
+        ${aLine([120,6], [120,24], [120,6], [120,60], "#94a3b8", 2, 'stroke-dasharray="3,2"')}
+        ${aLine([72,24], [168,24], [72,60], [168,60], "#facc15", 4.5)}
+        ${aLine([108,66], [92,46], [108,66], [84,82], limbCol, 5)}
+        ${aLine([92,46], [78,24], [84,82], [78,60], limbCol, 5)}
+        ${aLine([132,66], [148,46], [132,66], [156,82], limbCol, 5)}
+        ${aLine([148,46], [162,24], [156,82], [162,60], limbCol, 5)}
+        <line x1="194" y1="26" x2="194" y2="62" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ラットプルダウン：下半身を固定し、バーを鎖骨付近へ引き下げる";
       break;
-    case "cable_row":
-      body = `
-        <rect x="44" y="96" width="152" height="8" rx="4" fill="#334155"/>
-        <circle cx="152" cy="40" r="9" fill="#cbd5e1"/>
-        <rect x="140" y="52" width="22" height="42" rx="7" fill="#94a3b8"/>
-        <path d="M140,88 L90,88" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
-        <ellipse cx="156" cy="70" rx="8" ry="13" fill="${col}" class="anim-muscle"/>
-        <g class="anim-lr">
-          <line x1="56" y1="68" x2="98" y2="68" stroke="#facc15" stroke-width="3" stroke-dasharray="4,2"/>
-          <circle cx="98" cy="68" r="6" fill="#facc15"/>
-          <line x1="142" y1="62" x2="98" y2="68" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-        </g>
-        <line x1="86" y1="48" x2="124" y2="48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "背中を真っ直ぐ保ち、肘を後方へ水平に引き切る動作";
+
+    case "seated_cable_row":
+      // 横向きシーテッドケーブルロウ
+      svg = `${floor}
+        <rect x="34" y="20" width="8" height="94" rx="2" fill="${eqCol}"/>
+        <rect x="116" y="92" width="54" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="150" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="148" y1="45" x2="144" y2="88" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="144" y1="88" x2="90" y2="88" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="90" y1="88" x2="66" y2="96" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="152" cy="64" rx="6" ry="13" fill="${col}" class="anim-muscle"/>
+        ${aLine([42,68], [94,68], [42,68], [132,70], "#94a3b8", 2, 'stroke-dasharray="4,2"')}
+        ${aLine([146,52], [120,62], [146,52], [164,68], limbCol, 5)}
+        ${aLine([120,62], [94,68], [164,68], [132,70], limbCol, 5)}
+        ${aJoint([120,62], [164,68])}
+        ${aCircle([94,68], [132,70], 4.5, "#facc15")}
+        <line x1="86" y1="48" x2="128" y2="48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "シーテッドケーブルロウ：背筋を伸ばし、ハンドルをおへそへ水平引き";
       break;
-    case "pullover":
-      body = `
-        <circle cx="148" cy="36" r="9" fill="#cbd5e1"/>
-        <line x1="142" y1="48" x2="126" y2="86" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
-        <line x1="126" y1="86" x2="126" y2="116" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
-        <ellipse cx="136" cy="68" rx="7" ry="13" transform="rotate(20 136 68)" fill="${col}" class="anim-muscle"/>
-        <g class="anim-tridown">
-          <line x1="138" y1="54" x2="88" y2="66" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="86" cy="66" r="6" fill="#facc15"/>
-        </g>
-        <path d="M76,34 Q68,68 92,94" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
-      cap = "肘の角度を固定し、頭上から太ももへ弧を描いて引く動作";
+
+    case "machine_row":
+      // 横向きマシンロウ（胸パッド付き）
+      svg = `${floor}
+        <rect x="122" y="48" width="9" height="32" rx="4" fill="#14b8a6"/>
+        <line x1="126" y1="80" x2="126" y2="114" stroke="${eqCol}" stroke-width="4"/>
+        <rect x="136" y="88" width="38" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="144" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="142" y1="45" x2="146" y2="86" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="146" y1="86" x2="122" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="152" cy="62" rx="6" ry="12" fill="${col}" class="anim-muscle"/>
+        ${aLine([140,52], [114,58], [140,52], [166,64], limbCol, 5)}
+        ${aLine([114,58], [88,60], [166,64], [132,68], limbCol, 5)}
+        ${aLine([88,52], [88,68], [132,60], [132,76], "#facc15", 5)}
+        ${aLine([88,60], [64,34], [132,68], [64,34], "#64748b", 3)}
+        <line x1="82" y1="42" x2="124" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "マシンロウ：胸パッドに身体を預け、肘を後方へ引き切る";
       break;
-    case "shrug":
-      body = `
-        <circle cx="120" cy="30" r="10" fill="#cbd5e1"/>
-        <rect x="102" y="46" width="36" height="54" rx="10" fill="#94a3b8"/>
-        <ellipse cx="106" cy="48" rx="9" ry="5" fill="${col}" class="anim-muscle"/>
-        <ellipse cx="134" cy="48" rx="9" ry="5" fill="${col}" class="anim-muscle"/>
-        <g class="anim-updown" style="animation-duration:1.8s;">
-          <line x1="94" y1="54" x2="94" y2="96" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="146" y1="54" x2="146" y2="96" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <rect x="86" y="94" width="16" height="8" rx="3" fill="#facc15"/>
-          <rect x="138" y="94" width="16" height="8" rx="3" fill="#facc15"/>
-        </g>
-        <line x1="176" y1="74" x2="176" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "腕を伸ばしたまま、肩を耳へ真上にすくめる動作";
+
+    case "bent_row_bb":
+      // 横向きベントオーバーロウ（45°前傾、バーベル断面を腰へ引く）
+      svg = `${floor}
+        <circle cx="152" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="144" y1="42" x2="104" y2="68" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="104" y1="68" x2="112" y2="92" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="112" y1="92" x2="106" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="128" cy="52" rx="12" ry="5" transform="rotate(-32 128 52)" fill="${col}" class="anim-muscle"/>
+        ${aLine([138,46], [138,72], [138,46], [118,44], limbCol, 5)}
+        ${aLine([138,72], [138,94], [118,44], [122,68], limbCol, 5)}
+        ${aJoint([138,72], [118,44])}
+        ${aBarbellEnd([138,96], [122,70], 10)}
+        <line x1="164" y1="96" x2="164" y2="66" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ベントオーバーロウ：上体45°前傾を保ち、バーベルを腰へ引き上げる";
       break;
-    case "deadlift":
-      body = `
-        <line x1="36" y1="116" x2="204" y2="116" stroke="#334155" stroke-width="4"/>
-        <line x1="112" y1="76" x2="104" y2="114" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
-        <g class="anim-hinge">
-          <line x1="112" y1="76" x2="112" y2="34" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
-          <circle cx="112" cy="22" r="9" fill="#cbd5e1"/>
-          <ellipse cx="106" cy="58" rx="6" ry="14" fill="${col}" class="anim-muscle"/>
-          <line x1="116" y1="42" x2="136" y2="78" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="138" cy="84" r="10" fill="none" stroke="#facc15" stroke-width="4"/>
-        </g>
-        <path d="M148,30 Q174,50 176,82" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "背中をフラットに保ち、股関節から折り曲げて引き上げる動作";
+
+    case "onehand_db_row":
+      // 横向きワンハンドダンベルロウ（ベンチに片手・片膝）
+      svg = `${floor}
+        <rect x="64" y="84" width="110" height="8" rx="3" fill="${eqCol}"/>
+        <line x1="76" y1="92" x2="76" y2="114" stroke="${eqCol}" stroke-width="4"/>
+        <line x1="162" y1="92" x2="162" y2="114" stroke="${eqCol}" stroke-width="4"/>
+        <circle cx="152" cy="52" r="8" fill="${bodyCol}"/>
+        <line x1="142" y1="54" x2="94" y2="58" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="142" y1="54" x2="152" y2="84" stroke="#64748b" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="94" y1="58" x2="98" y2="84" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="94" y1="58" x2="72" y2="112" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="122" cy="54" rx="13" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([136,56], [134,80], [136,56], [114,48], limbCol, 5)}
+        ${aLine([134,80], [134,102], [114,48], [114,72], limbCol, 5)}
+        ${aDumbbell([134,104], [114,74])}
+        <line x1="176" y1="102" x2="176" y2="72" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ワンハンドダンベルロウ：体幹を固定し、ダンベルを腰骨へ引き上げる";
       break;
-    case "shoulder_press":
-      body = `
-        <circle cx="120" cy="46" r="10" fill="#cbd5e1"/>
-        <rect x="102" y="60" width="36" height="48" rx="10" fill="#94a3b8"/>
-        <circle cx="100" cy="64" r="8" fill="${col}" class="anim-muscle"/>
-        <circle cx="140" cy="64" r="8" fill="${col}" class="anim-muscle"/>
-        <g class="anim-updown">
-          <line x1="88" y1="66" x2="88" y2="46" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="152" y1="66" x2="152" y2="46" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <line x1="72" y1="46" x2="168" y2="46" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
-          <rect x="68" y="38" width="7" height="16" rx="2" fill="#facc15"/>
-          <rect x="165" y="38" width="7" height="16" rx="2" fill="#facc15"/>
-        </g>
-        <line x1="194" y1="54" x2="194" y2="20" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "体幹を安定させ、耳の横から頭上へ押し上げる動作";
+
+    case "cable_pullover":
+      // 横向きストレートアームプルダウン／ケーブルプルオーバー
+      svg = `${floor}
+        <rect x="34" y="14" width="8" height="100" rx="2" fill="${eqCol}"/>
+        <circle cx="146" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="140" y1="44" x2="122" y2="76" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="122" y1="76" x2="126" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="132" cy="60" rx="6" ry="12" transform="rotate(28 132 60)" fill="${col}" class="anim-muscle"/>
+        ${aLine([42,22], [86,38], [42,22], [114,82], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([136,48], [86,38], [136,48], [114,82], limbCol, 5.5)}
+        ${aCircle([86,38], [114,82], 4.5, "#facc15")}
+        <path d="M78,46 Q74,72 102,88" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "ケーブルプルオーバー：肘を伸ばしたまま、頭上から太ももへ引き下げる";
       break;
-    case "side_raise":
-      body = `
-        <circle cx="120" cy="30" r="10" fill="#cbd5e1"/>
-        <rect x="104" y="44" width="32" height="54" rx="9" fill="#94a3b8"/>
-        <circle cx="102" cy="48" r="8" fill="${col}" class="anim-muscle"/>
-        <circle cx="138" cy="48" r="8" fill="${col}" class="anim-muscle"/>
-        <g class="anim-raise-l">
-          <line x1="102" y1="48" x2="94" y2="92" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="94" cy="94" r="6" fill="#facc15"/>
-        </g>
-        <g class="anim-raise-r">
-          <line x1="138" y1="48" x2="146" y2="92" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="146" cy="94" r="6" fill="#facc15"/>
-        </g>
-        <path d="M160,92 Q186,74 182,46" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
-      cap = "肩をすくめず、遠くへ放るように肩の高さまで上げる動作";
+
+    case "deadlift_bb":
+    case "pull_through":
+      // 横向きヒップヒンジ（デッドリフト／RDL／プルスルー）
+      const isPt = key === "pull_through";
+      svg = `${floor}
+        ${isPt ? `<rect x="34" y="20" width="8" height="94" rx="2" fill="${eqCol}"/>` : ""}
+        ${aCircle([118,22], [150,48], 8, bodyCol)}
+        ${aLine([118,30], [112,72], [142,54], [96,74], bodyCol, 6)}
+        ${aLine([112,72], [116,94], [96,74], [118,94], bodyCol, 5.5)}
+        <line x1="116" y1="94" x2="114" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        ${aCircle([110,60], [116,66], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([118,38], [124,78], [136,58], [126,96], limbCol, 5)}
+        ${isPt ? aLine([42,102], [124,78], [42,102], [102,88], "#94a3b8", 2, 'stroke-dasharray="4,2"') : aBarbellEnd([124,80], [126,98], 11)}
+        <path d="M160,44 Q148,22 134,18" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = isPt ? "ケーブルプルスルー：お尻を後ろへ引き、股関節を伸ばして立ち上がる" : "デッドリフト/RDL：背中を真っ直ぐ保ち、バーを脚に沿わせて引き上げる";
       break;
-    case "rear_fly":
-      body = `
-        <circle cx="120" cy="34" r="10" fill="#cbd5e1"/>
-        <rect x="104" y="48" width="32" height="46" rx="9" fill="#94a3b8"/>
-        <ellipse cx="102" cy="54" rx="7" ry="6" fill="${col}" class="anim-muscle"/>
-        <ellipse cx="138" cy="54" rx="7" ry="6" fill="${col}" class="anim-muscle"/>
-        <g class="anim-fly-l">
-          <line x1="102" y1="58" x2="54" y2="58" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="52" cy="58" r="6" fill="#facc15"/>
-        </g>
-        <g class="anim-fly-r">
-          <line x1="138" y1="58" x2="186" y2="58" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="188" cy="58" r="6" fill="#facc15"/>
-        </g>
-        <path d="M56,42 Q120,24 184,42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "肩甲骨を寄せすぎず、腕を横〜斜め後ろへ開く動作";
+
+    case "back_ext":
+      svg = `${floor}
+        <line x1="116" y1="74" x2="72" y2="112" stroke="${eqCol}" stroke-width="6" stroke-linecap="round"/>
+        <rect x="110" y="68" width="14" height="10" rx="4" fill="#14b8a6"/>
+        <line x1="116" y1="74" x2="82" y2="108" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        ${aLine([116,74], [164,58], [116,74], [148,104], bodyCol, 6)}
+        ${aCircle([172,54], [154,110], 7.5, bodyCol)}
+        ${aCircle([134,66], [130,86], 7, col, "none", 0, "anim-muscle")}
+        <path d="M166,98 Q182,80 176,62" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "バックエクステンション：股関節から倒し、身体が一直線になるまで起こす";
       break;
-    case "squat":
-      body = `
-        <line x1="36" y1="116" x2="204" y2="116" stroke="#334155" stroke-width="4"/>
-        <g class="anim-squat">
-          <circle cx="120" cy="24" r="9" fill="#cbd5e1"/>
-          <line x1="82" y1="38" x2="158" y2="38" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
-          <rect x="78" y="30" width="6" height="16" rx="2" fill="#facc15"/>
-          <rect x="156" y="30" width="6" height="16" rx="2" fill="#facc15"/>
-          <rect x="106" y="38" width="28" height="36" rx="8" fill="#94a3b8"/>
-          <line x1="112" y1="74" x2="104" y2="96" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
-          <line x1="128" y1="74" x2="136" y2="96" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
-          <ellipse cx="108" cy="84" rx="6" ry="10" fill="${col}" class="anim-muscle"/>
-          <ellipse cx="132" cy="84" rx="6" ry="10" fill="${col}" class="anim-muscle"/>
-        </g>
-        <line x1="184" y1="34" x2="184" y2="74" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "腹圧を固めて深くしゃがみ、足裏全体で押し上げる動作";
+
+    case "shrug_db":
+      svg = `${floor}
+        <circle cx="120" cy="24" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="32" x2="120" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="110" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="130" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="108" cy="40" rx="9" ry="5" fill="${col}" class="anim-muscle"/>
+        <ellipse cx="132" cy="40" rx="9" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([102,44], [98,84], [102,32], [98,72], limbCol, 5)}
+        ${aLine([138,44], [142,84], [138,32], [142,72], limbCol, 5)}
+        ${aDumbbell([98,86], [98,74])}
+        ${aDumbbell([142,86], [142,74])}
+        <line x1="168" y1="76" x2="168" y2="46" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "シュラッグ：腕を垂らしたまま、肩を真上へすくめる";
       break;
-    case "leg_ext_curl":
-      body = `
-        <rect x="72" y="74" width="64" height="10" rx="4" fill="#334155"/>
-        <rect x="72" y="36" width="10" height="44" rx="4" fill="#334155"/>
-        <circle cx="94" cy="34" r="9" fill="#cbd5e1"/>
-        <rect x="86" y="46" width="16" height="30" rx="6" fill="#94a3b8"/>
-        <line x1="98" y1="72" x2="128" y2="72" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
-        <ellipse cx="114" cy="70" rx="12" ry="6" fill="${col}" class="anim-muscle"/>
-        <g class="anim-legswing">
-          <line x1="126" y1="76" x2="126" y2="112" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
-          <circle cx="134" cy="108" r="6" fill="#facc15"/>
-        </g>
-        <path d="M142,110 Q168,100 172,72" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "膝・股関節を軸に脚をコントロールして曲げ伸ばしする動作";
+
+    case "ohp_bb":
+      // 横向きバーベルオーバーヘッドプレス：鎖骨前から頭上へバーベル断面が上下
+      svg = `${floor}
+        <circle cx="116" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="116" y1="44" x2="116" y2="80" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="116" y1="80" x2="112" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <circle cx="116" cy="48" r="7" fill="${col}" class="anim-muscle"/>
+        ${aLine([116,48], [122,64], [116,48], [118,32], limbCol, 5)}
+        ${aLine([122,64], [126,46], [118,32], [118,14], limbCol, 5)}
+        ${aBarbellEnd([126,44], [118,14], 9)}
+        <line x1="148" y1="48" x2="148" y2="14" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "バーベルショルダープレス：鎖骨前から頭上へ真っ直ぐ押し上げる";
       break;
+
+    case "shpress_db":
+    case "shpress_machine":
+      // 正面座位ダンベル／マシンショルダープレス
+      const isMachSh = key === "shpress_machine";
+      svg = `${floor}
+        <rect x="96" y="42" width="48" height="52" rx="6" fill="#1e293b" stroke="${eqCol}" stroke-width="2"/>
+        <circle cx="120" cy="40" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="48" x2="120" y2="92" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="104" cy="54" r="6.5" fill="${col}" class="anim-muscle"/>
+        <circle cx="136" cy="54" r="6.5" fill="${col}" class="anim-muscle"/>
+        ${aLine([104,54], [78,60], [104,54], [96,34], limbCol, 5)}
+        ${aLine([78,60], [82,42], [96,34], [100,16], limbCol, 5)}
+        ${aLine([136,54], [162,60], [136,54], [144,34], limbCol, 5)}
+        ${aLine([162,60], [158,42], [144,34], [140,16], limbCol, 5)}
+        ${isMachSh
+          ? aLine([72,42], [90,42], [90,16], [108,16], "#facc15", 5) + aLine([150,42], [168,42], [132,16], [150,16], "#facc15", 5)
+          : aDumbbell([82,40], [100,14]) + aDumbbell([158,40], [140,14])}
+        <line x1="184" y1="46" x2="184" y2="14" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = isMachSh ? "マシンショルダープレス：背中をパッドに当て頭上へ押し上げる" : "ダンベルショルダープレス：耳の横から頭上へ弧を描いて押し上げる";
+      break;
+
+    case "side_raise_db":
+    case "side_raise_cable":
+    case "side_raise_machine":
+      const isCabSide = key === "side_raise_cable";
+      const isMachSide = key === "side_raise_machine";
+      svg = `${floor}
+        ${isCabSide ? `<rect x="34" y="18" width="8" height="96" rx="2" fill="${eqCol}"/>` : ""}
+        <circle cx="120" cy="28" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="36" x2="120" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="110" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="130" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="106" cy="44" r="6.5" fill="${col}" class="anim-muscle"/>
+        <circle cx="134" cy="44" r="6.5" fill="${col}" class="anim-muscle"/>
+        ${isCabSide
+          ? `<line x1="106" y1="44" x2="100" y2="82" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+             ${aLine([42,106], [126,82], [42,106], [176,44], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+             ${aLine([134,44], [126,82], [134,44], [176,44], limbCol, 5.5)}
+             ${aCircle([126,82], [176,44], 4.5, "#facc15")}`
+          : `${aLine([106,44], [98,84], [106,44], [62,44], limbCol, 5.5)}
+             ${aLine([134,44], [142,84], [134,44], [178,44], limbCol, 5.5)}
+             ${isMachSide
+               ? aCircle([84,64], [84,44], 5, "#14b8a6") + aCircle([156,64], [156,44], 5, "#14b8a6")
+               : aDumbbell([98,86], [60,44]) + aDumbbell([142,86], [180,44])}`}
+        <path d="M156,82 Q184,70 184,48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = isCabSide ? "ケーブルサイドレイズ：下段ケーブルを横へ肩の高さまで引き上げる" : (isMachSide ? "ラテラルレイズマシン：肘パッドを真横へ持ち上げる" : "サイドレイズ：肩をすくめずダンベルを真横へ持ち上げる");
+      break;
+
+    case "front_raise_db":
+    case "front_raise_cable":
+      const isCabFr = key === "front_raise_cable";
+      svg = `${floor}
+        ${isCabFr ? `<rect x="44" y="18" width="8" height="96" rx="2" fill="${eqCol}"/>` : ""}
+        <circle cx="106" cy="28" r="8" fill="${bodyCol}"/>
+        <line x1="106" y1="36" x2="106" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="106" y1="78" x2="104" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <circle cx="110" cy="44" r="6.5" fill="${col}" class="anim-muscle"/>
+        ${isCabFr ? aLine([52,106], [116,80], [52,106], [150,44], "#94a3b8", 1.8, 'stroke-dasharray="4,2"') : ""}
+        ${aLine([108,44], [114,82], [108,44], [152,44], limbCol, 5.5)}
+        ${isCabFr ? aCircle([114,82], [152,44], 4.5, "#facc15") : aDumbbell([114,84], [154,44])}
+        <path d="M126,84 Q156,74 160,48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "フロントレイズ：反動を使わず腕を真っ直ぐ前方・肩の高さまで上げる";
+      break;
+
+    case "rear_raise_db":
+      // 横向き前傾リアレイズ
+      svg = `${floor}
+        <circle cx="162" cy="46" r="8" fill="${bodyCol}"/>
+        <line x1="152" y1="48" x2="100" y2="56" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="100" y1="56" x2="108" y2="86" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="108" y1="86" x2="104" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="144" cy="48" r="6.5" fill="${col}" class="anim-muscle"/>
+        ${aLine([144,50], [144,92], [144,50], [124,26], limbCol, 5.5)}
+        ${aDumbbell([144,94], [122,24])}
+        <path d="M158,86 Q164,50 134,26" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "リアレイズ：上体を深く前傾させ、三角筋後部で腕を横〜後方へ開く";
+      break;
+
+    case "facepull_cable":
+      // 横向きフェイスプル／ケーブルリアデルト
+      svg = `${floor}
+        <rect x="34" y="16" width="8" height="98" rx="2" fill="${eqCol}"/>
+        <circle cx="144" cy="30" r="8" fill="${bodyCol}"/>
+        <line x1="144" y1="38" x2="144" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="144" y1="78" x2="136" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="144" y1="78" x2="154" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="148" cy="44" r="6.5" fill="${col}" class="anim-muscle"/>
+        ${aLine([42,36], [96,42], [42,36], [134,34], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([142,46], [118,44], [142,46], [164,38], limbCol, 5)}
+        ${aLine([118,44], [96,42], [164,38], [134,34], limbCol, 5)}
+        ${aCircle([96,42], [134,34], 4.5, "#facc15")}
+        <line x1="92" y1="22" x2="132" y2="22" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "フェイスプル/リアケーブル：肘を高く保ち、顔・後方へ向かって引く";
+      break;
+
+    case "rear_delt_machine":
+      // 上から見たリアデルトフライマシン（胸をパッドに当てて後方へ開く）
+      svg = `
+        <rect x="96" y="34" width="48" height="10" rx="4" fill="#14b8a6"/>
+        <circle cx="120" cy="54" r="10" fill="${bodyCol}"/>
+        <ellipse cx="104" cy="64" rx="7" ry="6" fill="${col}" class="anim-muscle"/>
+        <ellipse cx="136" cy="64" rx="7" ry="6" fill="${col}" class="anim-muscle"/>
+        ${aLine([104,60], [100,20], [104,60], [56,64], limbCol, 5.5)}
+        ${aLine([136,60], [140,20], [136,60], [184,64], limbCol, 5.5)}
+        ${aCircle([100,20], [56,64], 5, "#facc15")}
+        ${aCircle([140,20], [184,64], 5, "#facc15")}
+        <path d="M90,20 Q60,30 52,58" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <path d="M150,20 Q180,30 188,58" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <text x="120" y="114" fill="#94a3b8" font-size="10" text-anchor="middle" font-weight="700">▲ 上から見た動作（胸パッド逆座り）</text>`;
+      cap = "リアデルトマシン（上から見た図）：胸をパッドに当て、後方へ大きく開く";
+      break;
+
+    case "upright_row":
+      svg = `${floor}
+        <circle cx="120" cy="26" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="34" x2="120" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="110" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="130" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="106" cy="42" r="6" fill="${col}" class="anim-muscle"/>
+        <circle cx="134" cy="42" r="6" fill="${col}" class="anim-muscle"/>
+        ${aLine([106,42], [96,62], [106,42], [80,36], limbCol, 5)}
+        ${aLine([96,62], [106,78], [80,36], [106,48], limbCol, 5)}
+        ${aLine([134,42], [144,62], [134,42], [160,36], limbCol, 5)}
+        ${aLine([144,62], [134,78], [160,36], [134,48], limbCol, 5)}
+        ${aFrontBarbell([106,78], [134,78], [106,48], [134,48])}`;
+      cap = "アップライトロウ：肘を手首より高く保ち、胸の高さまで引き上げる";
+      break;
+
+    case "squat_bb":
+    case "squat_cable":
+      // 横向き全身バーベルスクワット（股関節・膝・足首がしっかり連動）
+      const isCabSq = key === "squat_cable";
+      svg = `${floor}
+        ${isCabSq ? `<rect x="196" y="20" width="8" height="94" rx="2" fill="${eqCol}"/>` : ""}
+        ${aCircle([120,22], [128,48], 8, bodyCol)}
+        ${aLine([118,30], [116,66], [122,56], [96,82], bodyCol, 6)}
+        ${aLine([116,66], [120,90], [96,82], [134,88], limbCol, 6)}
+        ${aLine([120,90], [116,112], [134,88], [116,112], limbCol, 5.5)}
+        ${aJoint([120,90], [134,88])}
+        ${aCircle([116,78], [114,85], 7, col, "none", 0, "anim-muscle")}
+        ${isCabSq
+          ? aLine([196,106], [136,52], [196,106], [144,74], "#94a3b8", 1.8, 'stroke-dasharray="4,2"') +
+            aLine([118,38], [136,52], [122,62], [144,74], limbCol, 5) +
+            aCircle([136,52], [144,74], 4.5, "#facc15")
+          : aLine([118,36], [112,50], [122,60], [116,72], limbCol, 4.5) +
+            aBarbellEnd([114,34], [118,58], 10)}
+        <line x1="74" y1="36" x2="74" y2="78" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = isCabSq ? "ケーブルゴブレットスクワット：胸前で抱え、深くしゃがみ押し上げる" : "スクワット（横から見た全身）：お尻を後ろへ引き、太もも水平までしゃがむ";
+      break;
+
+    case "bulgarian_db":
+    case "lunge_db":
+      // 横向き全身ブルガリアンスクワット／ランジ（後ろ足をベンチに乗せる・両手にダンベル）
+      const isBulg = key === "bulgarian_db";
+      svg = `${floor}
+        ${isBulg ? `<rect x="44" y="88" width="38" height="26" rx="4" fill="${eqCol}"/>` : ""}
+        ${aCircle([128,24], [134,46], 8, bodyCol)}
+        ${aLine([126,32], [120,66], [130,54], [116,84], bodyCol, 6)}
+        <!-- 後ろ脚 -->
+        ${aLine([120,66], [96,86], [116,84], [94,104], "#64748b", 5)}
+        ${aLine([96,86], [68,88], [94,104], [68, isBulg ? 88 : 112], "#64748b", 5)}
+        <!-- 前脚（主働） -->
+        ${aLine([120,66], [144,86], [116,84], [152,88], limbCol, 6)}
+        ${aLine([144,86], [148,112], [152,88], [148,112], limbCol, 5.5)}
+        ${aJoint([144,86], [152,88])}
+        ${aCircle([132,76], [134,86], 7, col, "none", 0, "anim-muscle")}
+        <!-- 腕とダンベル -->
+        ${aLine([124,40], [126,74], [128,60], [128,94], limbCol, 4.5)}
+        ${aDumbbell([126,76], [128,96])}
+        <line x1="178" y1="36" x2="178" y2="78" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = isBulg ? "ブルガリアンスクワット：後ろ足をベンチに乗せ、前脚で深く上下する" : "ランジ：一歩大きく踏み出し、後ろ膝を床近くまで真下に落とす";
+      break;
+
+    case "leg_press":
+      // 横向き斜めレッグプレス／ハックスクワット
+      svg = `${floor}
+        <line x1="48" y1="68" x2="94" y2="104" stroke="${eqCol}" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="58" cy="60" r="8" fill="${bodyCol}"/>
+        <line x1="66" y1="68" x2="98" y2="94" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        ${aLine([98,94], [114,66], [98,94], [134,70], limbCol, 6)}
+        ${aLine([114,66], [136,68], [134,70], [166,46], limbCol, 5.5)}
+        ${aJoint([114,66], [134,70])}
+        ${aCircle([106,80], [116,82], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([132,54], [146,78], [162,32], [176,56], "#facc15", 6)}
+        <line x1="152" y1="78" x2="184" y2="54" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "レッグプレス/ハック：腰をシートに密着させ、プレートを斜め上へ押し出す";
+      break;
+
+    case "leg_ext":
+      svg = `${floor}
+        <rect x="64" y="34" width="10" height="46" rx="3" fill="${eqCol}"/>
+        <rect x="64" y="74" width="56" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="82" cy="32" r="8" fill="${bodyCol}"/>
+        <line x1="80" y1="40" x2="82" y2="72" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="82" y1="72" x2="122" y2="72" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="104" cy="70" rx="12" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([122,72], [122,108], [122,72], [162,72], limbCol, 5.5)}
+        ${aCircle([128,104], [160,66], 5.5, "#facc15")}
+        <path d="M138,104 Q164,98 168,78" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "レッグエクステンション：膝を軸に脚を伸ばし切り、前ももを収縮";
+      break;
+
+    case "leg_curl":
+      svg = `${floor}
+        <rect x="64" y="34" width="10" height="46" rx="3" fill="${eqCol}"/>
+        <rect x="64" y="74" width="56" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="82" cy="32" r="8" fill="${bodyCol}"/>
+        <line x1="80" y1="40" x2="82" y2="72" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="82" y1="72" x2="122" y2="72" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="104" cy="76" rx="12" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([122,72], [160,78], [122,72], [112,108], limbCol, 5.5)}
+        ${aCircle([158,84], [108,106], 5.5, "#facc15")}
+        <path d="M162,88 Q152,108 122,110" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "レッグカール：踵をシート下へ引き込み、もも裏（ハム）を強く収縮";
+      break;
+
     case "hip_thrust":
-      body = `
-        <rect x="44" y="64" width="38" height="46" rx="5" fill="#334155"/>
-        <line x1="32" y1="112" x2="208" y2="112" stroke="#334155" stroke-width="4"/>
-        <circle cx="72" cy="54" r="9" fill="#cbd5e1"/>
-        <g class="anim-hipup">
-          <line x1="80" y1="64" x2="146" y2="66" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
-          <ellipse cx="122" cy="68" rx="13" ry="8" fill="${col}" class="anim-muscle"/>
-          <circle cx="122" cy="56" r="7" fill="#facc15"/>
-          <line x1="146" y1="66" x2="152" y2="108" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
-        </g>
-        <line x1="122" y1="98" x2="122" y2="68" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)"/>`;
-      cap = "踵で床を押し、肩から膝まで一直線にお尻を締め上げる動作";
+      svg = `${floor}
+        <rect x="44" y="66" width="36" height="48" rx="4" fill="${eqCol}"/>
+        <circle cx="72" cy="54" r="8" fill="${bodyCol}"/>
+        ${aLine([78,64], [124,86], [78,64], [136,64], bodyCol, 6.5)}
+        ${aLine([124,86], [148,112], [136,64], [148,112], limbCol, 5.5)}
+        ${aCircle([118,84], [124,66], 8, col, "none", 0, "anim-muscle")}
+        ${aBarbellEnd([116,74], [122,52], 9)}
+        <line x1="120" y1="98" x2="120" y2="74" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ヒップスラスト：肩甲骨をベンチに乗せ、腰のバーを一直線まで押し上げる";
       break;
-    case "bicep_curl":
-      body = `
-        <circle cx="106" cy="28" r="10" fill="#cbd5e1"/>
-        <rect x="94" y="42" width="24" height="58" rx="8" fill="#94a3b8"/>
-        <line x1="112" y1="48" x2="112" y2="68" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
-        <ellipse cx="116" cy="58" rx="6" ry="9" fill="${col}" class="anim-muscle"/>
-        <g class="anim-curl">
-          <line x1="112" y1="66" x2="112" y2="104" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="112" cy="106" r="7" fill="#facc15"/>
-        </g>
-        <path d="M132,102 Q156,82 146,52" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
-      cap = "肘を体側に固定し、反動を使わず巻き上げる動作";
+
+    case "calf_raise":
+      svg = `${floor}
+        <rect x="96" y="102" width="44" height="12" rx="3" fill="${eqCol}"/>
+        ${aCircle([118,22], [118,12], 8, bodyCol)}
+        ${aLine([118,30], [118,70], [118,20], [118,60], bodyCol, 6)}
+        ${aLine([118,70], [118,104], [118,60], [118,94], limbCol, 5.5)}
+        ${aLine([104,108], [124,102], [108,94], [124,102], limbCol, 5)}
+        ${aCircle([114,90], [114,80], 6, col, "none", 0, "anim-muscle")}
+        <line x1="156" y1="98" x2="156" y2="72" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "カーフレイズ：母指球を台に乗せ、踵を深く下げてからつま先立ち";
       break;
-    case "tricep_ext":
-      body = `
-        <circle cx="106" cy="28" r="10" fill="#cbd5e1"/>
-        <rect x="94" y="42" width="24" height="58" rx="8" fill="#94a3b8"/>
-        <line x1="112" y1="46" x2="112" y2="64" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
-        <ellipse cx="106" cy="56" rx="5" ry="9" fill="${col}" class="anim-muscle"/>
-        <g class="anim-tridown">
-          <line x1="112" y1="60" x2="148" y2="60" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="150" cy="60" r="6" fill="#facc15"/>
-        </g>
-        <path d="M158,40 Q168,66 154,94" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
-      cap = "肘の位置を固定し、前腕を伸ばして三頭筋を絞り込む動作";
+
+    case "kickback_cable":
+      svg = `${floor}
+        <rect x="44" y="18" width="8" height="96" rx="2" fill="${eqCol}"/>
+        <circle cx="106" cy="38" r="8" fill="${bodyCol}"/>
+        <line x1="100" y1="46" x2="112" y2="74" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="100" y1="48" x2="56" y2="54" stroke="#64748b" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="112" y1="74" x2="110" y2="112" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="118" cy="74" r="7" fill="${col}" class="anim-muscle"/>
+        ${aLine([52,106], [118,108], [52,106], [164,84], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([112,74], [118,108], [112,74], [164,84], limbCol, 5.5)}
+        <path d="M128,108 Q154,104 166,90" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "ケーブルキックバック：お尻の力で脚を後方へ蹴り上げる";
       break;
+
+    case "hip_abd_add":
+      svg = `${floor}
+        <rect x="92" y="84" width="56" height="10" rx="4" fill="${eqCol}"/>
+        <circle cx="120" cy="30" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="38" x2="120" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="106" cy="78" r="6" fill="${col}" class="anim-muscle"/>
+        <circle cx="134" cy="78" r="6" fill="${col}" class="anim-muscle"/>
+        ${aLine([112,80], [104,110], [112,80], [72,98], limbCol, 5.5)}
+        ${aLine([128,80], [136,110], [128,80], [168,98], limbCol, 5.5)}
+        <line x1="66" y1="108" x2="100" y2="108" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>
+        <line x1="140" y1="108" x2="174" y2="108" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ヒップアブダクション/アダクション：お尻横・内ももの力で両脚を開閉";
+      break;
+
+    case "curl_bb":
+    case "curl_db":
+    case "curl_cable":
+      const isCabCurl = key === "curl_cable";
+      const isDbCurl = key === "curl_db";
+      svg = `${floor}
+        ${isCabCurl ? `<rect x="182" y="18" width="8" height="96" rx="2" fill="${eqCol}"/>` : ""}
+        <circle cx="106" cy="24" r="8" fill="${bodyCol}"/>
+        <line x1="106" y1="32" x2="106" y2="76" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="106" y1="76" x2="104" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="108" y1="40" x2="110" y2="64" stroke="${limbCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="114" cy="52" rx="5" ry="9" fill="${col}" class="anim-muscle"/>
+        ${isCabCurl ? aLine([182,106], [116,92], [182,106], [134,42], "#94a3b8", 1.8, 'stroke-dasharray="4,2"') : ""}
+        ${aLine([110,64], [116,92], [110,64], [134,42], limbCol, 5.5)}
+        ${aJoint([110,64], [110,64])}
+        ${isCabCurl ? aCircle([116,92], [134,42], 4.5, "#facc15") : (isDbCurl ? aDumbbell([116,94], [134,40]) : aBarbellEnd([116,94], [134,40], 9))}
+        <path d="M132,92 Q156,74 148,44" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = isCabCurl ? "ケーブルカール：肘を固定し、下段ケーブルを一定の張力で巻き上げる" : (isDbCurl ? "ダンベルカール：肘を固定し、ダンベルを二頭筋の力で巻き上げる" : "バーベルカール：反動を使わず肘固定でバーを巻き上げる");
+      break;
+
+    case "curl_inc_db":
+      svg = `${floor}
+        <line x1="68" y1="44" x2="110" y2="90" stroke="${eqCol}" stroke-width="8" stroke-linecap="round"/>
+        <line x1="110" y1="90" x2="148" y2="90" stroke="${eqCol}" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="78" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="84" y1="44" x2="114" y2="82" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="114" y1="82" x2="148" y2="86" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="148" y1="86" x2="152" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="90" y1="50" x2="86" y2="74" stroke="${limbCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="92" cy="62" rx="5" ry="8" fill="${col}" class="anim-muscle"/>
+        ${aLine([86,74], [86,102], [86,74], [112,62], limbCol, 5.5)}
+        ${aDumbbell([86,104], [114,62])}
+        <path d="M98,104 Q120,94 120,68" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "インクラインカール：腕を体幹より後ろに垂らし、ストレッチから巻き上げる";
+      break;
+
+    case "curl_preacher":
+      svg = `${floor}
+        <line x1="124" y1="56" x2="146" y2="84" stroke="#14b8a6" stroke-width="8" stroke-linecap="round"/>
+        <rect x="74" y="84" width="38" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="102" cy="34" r="8" fill="${bodyCol}"/>
+        <line x1="100" y1="42" x2="94" y2="82" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="104" y1="48" x2="132" y2="70" stroke="${limbCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="118" cy="54" rx="8" ry="5" transform="rotate(36 118 54)" fill="${col}" class="anim-muscle"/>
+        ${aLine([132,70], [156,88], [132,70], [132,42], limbCol, 5.5)}
+        ${aBarbellEnd([158,90], [132,40], 8)}
+        <path d="M164,82 Q166,56 144,40" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "プリチャーカール：パッドに上腕を密着させ、二頭筋だけで巻き上げる";
+      break;
+
+    case "tri_pushdown":
+      svg = `${floor}
+        <rect x="176" y="14" width="8" height="100" rx="2" fill="${eqCol}"/>
+        <circle cx="106" cy="26" r="8" fill="${bodyCol}"/>
+        <line x1="106" y1="34" x2="106" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="106" y1="78" x2="104" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="108" y1="42" x2="112" y2="64" stroke="${limbCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="104" cy="54" rx="5" ry="9" fill="${col}" class="anim-muscle"/>
+        ${aLine([176,22], [136,52], [176,22], [122,90], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([112,64], [136,52], [112,64], [122,90], limbCol, 5.5)}
+        ${aCircle([136,52], [122,90], 4.5, "#facc15")}
+        <path d="M148,54 Q152,76 134,94" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "ケーブルプレスダウン：肘を脇腹に固定し、前腕を真下へ押し下げる";
+      break;
+
+    case "tri_skull":
+      svg = `${floor}
+        <rect x="46" y="84" width="116" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="62" cy="74" r="8" fill="${bodyCol}"/>
+        <line x1="70" y1="78" x2="152" y2="80" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="152" y1="80" x2="178" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="88" y1="78" x2="80" y2="48" stroke="${limbCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="80" cy="64" rx="5" ry="9" fill="${col}" class="anim-muscle"/>
+        ${aLine([80,48], [54,60], [80,48], [86,20], limbCol, 5.5)}
+        ${aBarbellEnd([52,60], [86,18], 8)}
+        <path d="M48,48 Q56,24 78,18" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "スカルクラッシャー：肘を固定し、額〜頭後ろへ下ろして押し戻す";
+      break;
+
+    case "tri_oh_db":
+    case "tri_oh_cable":
+      const isCabOh = key === "tri_oh_cable";
+      svg = `${floor}
+        ${isCabOh ? `<rect x="44" y="18" width="8" height="96" rx="2" fill="${eqCol}"/>` : ""}
+        <circle cx="116" cy="38" r="8" fill="${bodyCol}"/>
+        <line x1="116" y1="46" x2="116" y2="86" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="116" y1="86" x2="114" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="116" y1="50" x2="116" y2="26" stroke="${limbCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <ellipse cx="110" cy="36" rx="4.5" ry="9" fill="${col}" class="anim-muscle"/>
+        ${isCabOh ? aLine([52,102], [96,44], [52,102], [140,14], "#94a3b8", 1.8, 'stroke-dasharray="4,2"') : ""}
+        ${aLine([116,26], [96,44], [116,26], [136,12], limbCol, 5.5)}
+        ${isCabOh ? aCircle([96,44], [136,12], 4.5, "#facc15") : aDumbbell([96,46], [136,12])}
+        <path d="M90,34 Q102,12 128,10" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "オーバーヘッドトライセプス：肘を頭の横に固定し、伸ばし切る";
+      break;
+
     case "ab_roller":
-      body = `
-        <line x1="28" y1="112" x2="212" y2="112" stroke="#334155" stroke-width="4"/>
-        <line x1="58" y1="108" x2="78" y2="86" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
-        <g class="anim-lr">
-          <line x1="78" y1="86" x2="132" y2="74" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
-          <ellipse cx="106" cy="84" rx="14" ry="6" transform="rotate(-12 106 84)" fill="${col}" class="anim-muscle"/>
-          <circle cx="144" cy="68" r="9" fill="#cbd5e1"/>
-          <line x1="132" y1="76" x2="152" y2="104" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
-          <circle cx="154" cy="105" r="8" fill="none" stroke="#facc15" stroke-width="4"/>
-        </g>
-        <line x1="144" y1="42" x2="184" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)" marker-start="url(#ifArr)"/>`;
-      cap = "腰を反らさず背中をわずかに丸めて前後にコントロールする動作";
+      svg = `${floor}
+        <line x1="48" y1="112" x2="72" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        ${aLine([72,112], [90,72], [72,112], [118,90], bodyCol, 5.5)}
+        ${aLine([90,72], [126,64], [118,90], [160,88], bodyCol, 6)}
+        ${aCircle([134,60], [170,86], 7.5, bodyCol)}
+        ${aCircle([108,74], [138,92], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([124,68], [128,104], [158,90], [186,104], limbCol, 5)}
+        ${aCircle([128,105], [186,105], 8, "none", "#facc15", 3.5)}
+        <line x1="136" y1="42" x2="184" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "アブローラー：腰を反らさず背中を少し丸め、前後にコントロールする";
       break;
-    default: // crunch_raise
-      body = `
-        <line x1="32" y1="106" x2="208" y2="106" stroke="#334155" stroke-width="4"/>
-        <path d="M118,96 L154,74 L178,102" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <g class="anim-crunch">
-          <line x1="118" y1="92" x2="72" y2="92" stroke="#94a3b8" stroke-width="11" stroke-linecap="round"/>
-          <circle cx="60" cy="88" r="9" fill="#cbd5e1"/>
-          <ellipse cx="102" cy="88" rx="12" ry="6" fill="${col}" class="anim-muscle"/>
-        </g>
-        <path d="M62,70 Q76,46 104,48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
-      cap = "息を吐きながら背骨を丸めて腹筋を収縮させる動作";
+
+    case "hanging_leg":
+      svg = `
+        <line x1="84" y1="14" x2="146" y2="14" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+        <line x1="112" y1="14" x2="112" y2="38" stroke="${limbCol}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="114" cy="32" r="7.5" fill="${bodyCol}"/>
+        <line x1="112" y1="40" x2="112" y2="74" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="116" cy="64" rx="5" ry="10" fill="${col}" class="anim-muscle"/>
+        ${aLine([112,74], [114,114], [112,74], [152,66], limbCol, 5.5)}
+        <path d="M126,110 Q154,102 158,76" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "ハンギングレッグレイズ：骨盤を巻き上げる意識で脚を高く持ち上げる";
+      break;
+
+    case "dragonflag":
+      svg = `${floor}
+        <rect x="44" y="96" width="126" height="8" rx="3" fill="${eqCol}"/>
+        <circle cx="66" cy="88" r="7.5" fill="${bodyCol}"/>
+        <line x1="74" y1="90" x2="54" y2="96" stroke="${limbCol}" stroke-width="4.5" stroke-linecap="round"/>
+        ${aLine([82,92], [176,84], [82,92], [126,26], bodyCol, 6)}
+        ${aCircle([118,88], [100,64], 7, col, "none", 0, "anim-muscle")}
+        <path d="M174,76 Q168,42 138,24" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ドラゴンフラッグ：肩甲骨を支点に身体を一直線のまま上下する";
+      break;
+
+    case "plank":
+      svg = `${floor}
+        <circle cx="62" cy="82" r="7.5" fill="${bodyCol}"/>
+        <line x1="70" y1="86" x2="182" y2="108" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="78" y1="88" x2="78" y2="108" stroke="${limbCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="78" y1="108" x2="62" y2="108" stroke="${limbCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="116" cy="96" rx="16" ry="6" transform="rotate(11 116 96)" fill="${col}" class="anim-muscle"/>`;
+      cap = "プランク：頭から踵まで一直線を保ち、腹圧を締めてキープ";
+      break;
+
+    case "cable_crunch":
+      svg = `${floor}
+        <rect x="44" y="14" width="8" height="100" rx="2" fill="${eqCol}"/>
+        <line x1="118" y1="110" x2="152" y2="110" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="118" y1="110" x2="122" y2="78" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        ${aLine([122,78], [116,44], [122,78], [94,68], bodyCol, 6)}
+        ${aCircle([114,34], [84,68], 7.5, bodyCol)}
+        ${aCircle([114,64], [104,76], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([52,22], [110,42], [52,22], [86,74], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        <path d="M96,36 Q74,48 76,68" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "ケーブルクランチ：背骨を丸めて肘を膝へ近づけ、腹筋を強く収縮";
+      break;
+
+    case "core_twist":
+      svg = `${floor}
+        <circle cx="120" cy="28" r="8" fill="${bodyCol}"/>
+        <line x1="120" y1="36" x2="120" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="108" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="120" y1="78" x2="132" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="120" cy="64" rx="13" ry="8" fill="${col}" class="anim-muscle"/>
+        ${aLine([120,48], [84,56], [120,48], [156,56], limbCol, 5.5)}
+        ${aCircle([84,56], [156,56], 5, "#facc15")}
+        <line x1="84" y1="40" x2="156" y2="40" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "腹斜筋・体幹回旋：肋骨・脇腹を意識して左右へコントロール";
+      break;
+
+    default: // crunch
+      svg = `${floor}
+        <line x1="118" y1="106" x2="148" y2="82" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="148" y1="82" x2="174" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        ${aLine([118,106], [70,104], [118,106], [82,76], bodyCol, 6)}
+        ${aCircle([60,100], [74,68], 7.5, bodyCol)}
+        ${aCircle([100,102], [104,90], 7, col, "none", 0, "anim-muscle")}
+        <path d="M58,86 Q64,62 84,58" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "クランチ：息を吐きながら肩甲骨を浮かせ、おへそを覗き込む";
       break;
   }
 
-  return `<svg class="guide-anim-svg" viewBox="0 0 240 126" xmlns="http://www.w3.org/2000/svg">${defs}${body}</svg><div class="guide-anim-caption">${cap}</div>`;
+  return `<svg class="guide-anim-svg" viewBox="0 0 240 126" xmlns="http://www.w3.org/2000/svg">${defs}${svg}</svg><div class="guide-anim-caption">${cap}</div>`;
 }
 
 // =========================================================================
@@ -7039,7 +7678,7 @@ function closeQuickHistoryModal() {
   document.getElementById("historyModal").classList.remove("open");
 }
 
-const PLATE_SPECS = [
+const PLATE_SPECS_25 = [
   { w: 25,   color: "#dc2626", h: 58, width: 22 },
   { w: 20,   color: "#2563eb", h: 56, width: 20 },
   { w: 15,   color: "#ca8a04", h: 50, width: 18 },
@@ -7047,6 +7686,15 @@ const PLATE_SPECS = [
   { w: 5,    color: "#64748b", h: 36, width: 15 },
   { w: 2.5,  color: "#0f172a", h: 30, width: 14 },
   { w: 1.25, color: "#475569", h: 24, width: 13 }
+];
+const PLATE_SPECS_20 = [
+  { w: 25,   color: "#dc2626", h: 58, width: 22 },
+  { w: 20,   color: "#2563eb", h: 56, width: 20 },
+  { w: 15,   color: "#ca8a04", h: 50, width: 18 },
+  { w: 10,   color: "#16a34a", h: 44, width: 16 },
+  { w: 5,    color: "#64748b", h: 36, width: 15 },
+  { w: 2,    color: "#0284c7", h: 29, width: 14 },
+  { w: 1,    color: "#475569", h: 23, width: 13 }
 ];
 
 function openPlateModal(initialWeight = 60) {
@@ -7082,7 +7730,8 @@ function renderPlateCalculator() {
   lbl.textContent = `片側: ${perSideRaw.toFixed(2).replace(/\.00$/, "")} kg`;
   let rem = Math.round(perSideRaw * 100) / 100;
   const used = [];
-  PLATE_SPECS.forEach(sp => {
+  const specs = getWeightStep() === 2 ? PLATE_SPECS_20 : PLATE_SPECS_25;
+  specs.forEach(sp => {
     const cnt = Math.floor((rem + 0.001) / sp.w);
     if (cnt > 0) {
       used.push({ ...sp, count: cnt });
@@ -7104,9 +7753,10 @@ function renderPlateCalculator() {
     : used.map(u => `<span class="plate-chip" style="border-color:${u.color};">${u.w}kg × <strong>${u.count}枚</strong></span>`).join("");
 
   const actualTotal = barW + used.reduce((s, u) => s + u.w * u.count, 0) * 2;
+  const minPlateTxt = getWeightStep() === 2 ? "1kg（2.0kg刻み）" : "1.25kg（2.5kg刻み）";
   note.textContent = rem > 0.01
-    ? `※最小1.25kgプレート構成での実重量は ${actualTotal}kg です（片側端数 ${rem}kg）。`
-    : `合計 ${actualTotal}kg（バー ${barW}kg ＋ 両側 ${(actualTotal - barW)}kg）`;
+    ? `※最小${minPlateTxt}プレート構成での実重量は ${actualTotal}kg です（片側端数 ${rem}kg）。`
+    : `合計 ${actualTotal}kg（バー ${barW}kg ＋ 両側 ${(actualTotal - barW)}kg / ${getWeightStep() === 2 ? "2.0kg" : "2.5kg"}刻み）`;
 }
 
 // =========================================================================
@@ -7588,13 +8238,19 @@ function renderRemindTab() {
 function renderReminderHeaderAndBanner() {
   const rem = appState.reminder;
   const banner = document.getElementById("homeReminderBanner"), titleEl = document.getElementById("remBannerTitle"), subEl = document.getElementById("remBannerSub");
-  if (!rem || !rem.nextDate) {
+  if (rem && rem.nextDate && diffDays(rem.nextDate, todayStr()) < 0) {
+    // 予定日を過ぎたら自動で空欄クリア（過ぎた予定のアナウンスが残り続けないようにする）
+    appState.reminder = { nextDate: "", nextTime: rem.nextTime || "19:00", parts: [], note: "" };
+    saveState();
+  }
+  const curRem = appState.reminder;
+  if (!curRem || !curRem.nextDate) {
     banner.style.display = "flex";
     banner.className = "reminder-banner";
-    titleEl.textContent = "次回の筋トレ予定が未設定です"; subEl.textContent = "リマインドタブから次回日程を設定しましょう";
+    titleEl.textContent = "次回の筋トレ予定は未設定です"; subEl.textContent = "リマインドタブから次回日程を設定できます";
     return;
   }
-  const diff = diffDays(rem.nextDate, todayStr());
+  const diff = diffDays(curRem.nextDate, todayStr());
   // v7: 筋トレ開始済み（1セット以上完了 or 経過時間スタート済み）なら当日リマインダーバナーを消す
   const todayDay = appState.workouts[todayStr()];
   const todayStats = calcDayStats(todayDay);
@@ -9073,11 +9729,13 @@ function initEvents() {
   };
   document.getElementById("btnWeightMinus").onclick = () => stepInp("inpWeight", -getWeightStep(), 0, 500);
   document.getElementById("btnWeightPlus").onclick = () => stepInp("inpWeight", getWeightStep(), 0, 500);
-  document.querySelectorAll("#weightStepToggle .weight-step-btn").forEach(btn => {
+  document.querySelectorAll("#weightStepToggle .weight-step-btn, #plateStepToggle .weight-step-btn").forEach(btn => {
     btn.onclick = () => {
       appState.weightStep = Number(btn.dataset.wstep) === 2 ? 2 : 2.5;
       saveState();
       renderWeightStepUI();
+      updateRecommendationAndApply(false);
+      renderPlateCalculator();
       showToast(`重量刻みを ${appState.weightStep === 2 ? "2.0" : "2.5"}kg に切り替えました`, "info");
     };
   });
@@ -9209,11 +9867,20 @@ function initEvents() {
   });
   document.getElementById("btnSaveReminder").onclick = () => {
     const nextDate = document.getElementById("inpRemDate").value;
-    if (!nextDate) { showToast("次回予定日を選択してください", "error"); return; }
     const parts = Array.from(document.querySelectorAll("#remPartChips .sel-chip.active")).map(c => c.dataset.rpart);
     pushUndo("リマインド保存");
+    if (!nextDate) {
+      appState.reminder = { nextDate: "", nextTime: getRemTimeFromSelectors(), parts: [], note: "" };
+      saveState(); renderAll(); showToast("次回予定を空欄にしました", "info");
+      return;
+    }
     appState.reminder = { nextDate, nextTime: getRemTimeFromSelectors(), parts, note: document.getElementById("inpRemNote").value.trim() };
     saveState(); renderAll(); showToast("次回リマインドを保存しました！");
+  };
+  document.getElementById("btnClearReminder").onclick = () => {
+    pushUndo("予定クリア");
+    appState.reminder = { nextDate: "", nextTime: appState.reminder?.nextTime || "19:00", parts: [], note: "" };
+    saveState(); renderAll(); showToast("次回の筋トレ予定を空欄にクリアしました", "info");
   };
   document.getElementById("btnOpenGoogleCal").onclick = openGoogleCalendar;
   document.getElementById("btnDownloadIcs").onclick = downloadIcsFile;
