@@ -2309,6 +2309,60 @@
   .anim-squat { animation: ifSquat 2.4s ease-in-out infinite; }
   .anim-muscle { animation: ifPulse 2.2s ease-in-out infinite; }
 
+  /* 複数リマインド一覧・カレンダー予定カード */
+  .rem-edit-banner {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 9px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fde68a;
+  }
+  .rem-list-item, .cal-rem-card {
+    background: var(--surface-2);
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    border-radius: 11px;
+    padding: 10px 11px;
+    margin-bottom: 8px;
+  }
+  .rem-list-item.is-today, .cal-rem-card.is-today {
+    border-color: var(--green);
+    background: rgba(34, 197, 94, 0.12);
+  }
+  .rem-list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .rem-list-date {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .rem-list-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 7px;
+  }
+  .rem-list-actions .btn-small {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .cal-rem-section {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed rgba(58, 80, 107, 0.55);
+  }
 </style>
 </head>
 <body>
@@ -2822,9 +2876,13 @@
     <!-- 次回筋トレ予定・リマインド設定（v6: 24時間表記＆カレンダー連携強化） -->
     <div class="card-box">
       <h2>
-        <span>📅 次回筋トレ予定・リマインド設定</span>
+        <span>📅 筋トレ予定・リマインド設定</span>
         <button class="action-btn btn-purple btn-small" id="btnAutoSuggestNext">✨ 自動提案</button>
       </h2>
+      <div id="remEditModeBanner" class="rem-edit-banner" style="display:none;">
+        <span id="remEditModeText">✏ 予定を編集中</span>
+        <button type="button" class="action-btn btn-secondary btn-small" id="btnCancelRemEdit" style="padding:3px 8px;font-size:10.5px;">新規作成に戻る</button>
+      </div>
       <div class="remind-datetime-grid">
         <div class="form-group" style="margin-bottom:0;">
           <label class="field-label" for="inpRemDate">次回予定日</label>
@@ -2861,8 +2919,8 @@
         <input type="text" id="inpRemNote" placeholder="例：ベンチプレス70kg挑戦！">
       </div>
       <div class="form-row" style="margin-bottom:8px;">
-        <button class="action-btn btn-green" id="btnSaveReminder" style="margin-bottom:0;">💾 次回リマインドを保存</button>
-        <button class="action-btn btn-secondary" id="btnClearReminder" style="margin-bottom:0;">🗑 予定をクリア</button>
+        <button class="action-btn btn-green" id="btnSaveReminder" style="margin-bottom:0;">💾 予定を追加保存</button>
+        <button class="action-btn btn-secondary" id="btnClearReminder" style="margin-bottom:0;">↺ フォームをクリア</button>
       </div>
       <div class="form-row">
         <button class="action-btn btn-primary" id="btnOpenGoogleCal" style="margin-bottom:0;">📅 Googleカレンダーへ登録</button>
@@ -2874,6 +2932,14 @@
         ・<strong>Googleカレンダー</strong>：ボタンを押すと予定入力済みの画面が開くので「保存」を押すだけ。<br>
         ・<strong>iPhone / Android標準カレンダー (.ics)</strong>：ダウンロード後にファイルを開くと「30分前通知付き」で登録できます。
       </div>
+    </div>
+
+    <!-- 登録済みの今後の予定一覧 -->
+    <div class="card-box">
+      <h2>
+        <span id="remListHeading">📅 登録済みの今後の予定一覧（0件）</span>
+      </h2>
+      <div id="reminderListContainer"></div>
     </div>
   </section>
 
@@ -3409,7 +3475,7 @@ const PRESET_EXERCISES = [
   { id: "ex_arnold", name: "アーノルドプレス", part: "shoulders", subTarget: "三角筋前部・中部（広範囲）", type: "コンパウンド", equipment: "ダンベル", bw: false, bwRatio: 0.44,
     desc: "手のひらを自分に向けた状態で胸前からスタート。腕を外側へ回旋させながら頭上へ押し上げ、下ろすときに逆の軌道で元へ戻す。",
     benefit: "回旋動作が加わることで三角筋の前部から中部まで満遍なく長い時間緊張させられる。" },
-  { id: "ex_side_raise", name: "サイドレイズ（ダンベル）", part: "shoulders", subTarget: "三角筋中部", type: "アイソレーション", equipment: "ダンベル", bw: false, bwRatio: 0.18,
+  { id: "ex_side_raise", name: "サイドレイズ", part: "shoulders", subTarget: "三角筋中部", type: "アイソレーション", equipment: "ダンベル", bw: false, bwRatio: 0.18,
     desc: "軽く前傾し、肩をすくめずに肘をわずかに曲げて横（やや斜め前）へ遠くへ放るように持ち上げる。肩の高さで止め、ゆっくり抵抗しながら下ろす。",
     benefit: "肩幅を広げ、メロン肩・逆三角形シルエットを作るために最も重要な必須種目。" },
   { id: "ex_cable_side", name: "ケーブルサイドレイズ", part: "shoulders", subTarget: "三角筋中部", type: "アイソレーション", equipment: "ケーブル", bw: false, bwRatio: 0.14,
@@ -3600,7 +3666,7 @@ const PRESET_EXERCISES = [
     benefit: "体幹の「ねじれに耐える力（抗回旋）」を強化し、高重量トレの軸の安定と腰痛予防に非常に有効。" },
 
   // ===== 追加マシン・強化種目（+12種目 → 計97種目） =====
-  { id: "ex_rear_delt_machine", name: "リアデルトフライマシン（ペックフライ逆動作）", part: "shoulders", subTarget: "三角筋後部・僧帽筋中部", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.40,
+  { id: "ex_rear_delt_machine", name: "リアデルトフライマシン", part: "shoulders", subTarget: "三角筋後部・僧帽筋中部", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.40,
     desc: "ペックフライマシンに胸をパッドへ当てて逆向きに座る。肩をすくめず、肘を軽く曲げたまま腕を真横〜斜め後ろへ大きく開き、三角筋後部を強く収縮させてゆっくり戻す。",
     benefit: "軌道が完全に安定するため僧帽筋に逃げにくく、三角筋後部（肩の後ろ）をピンポイントで追い込める定番マシン。" },
   { id: "ex_machine_shpress", name: "マシンショルダープレス", part: "shoulders", subTarget: "三角筋前部・中部・上腕三頭筋", type: "コンパウンド", equipment: "マシン", bw: false, bwRatio: 0.60,
@@ -3635,7 +3701,42 @@ const PRESET_EXERCISES = [
     benefit: "膝を曲げることでヒラメ筋へピンポイントに効き、ふくらはぎの下部の厚みと持久力を高められる。" },
   { id: "ex_machine_bicep_curl", name: "マシンバイセップスカール（プリチャーマシン）", part: "arms", subTarget: "上腕二頭筋全体", type: "アイソレーション", equipment: "マシン", bw: false, bwRatio: 0.42,
     desc: "脇をパッドに密着させ、肘の回転軸とマシンの軸を合わせる。反動を使わず二頭筋の収縮だけで巻き上げ、ゆっくり戻す。",
-    benefit: "全可動域で一定の負荷がかかり、ドロップセットでの追い込みに最適。" }
+    benefit: "全可動域で一定の負荷がかかり、ドロップセットでの追い込みに最適。" },
+
+  // ===== 自重トレ拡充種目（+11種目） =====
+  { id: "ex_pike_pushup", name: "パイクプッシュアップ", part: "shoulders", subTarget: "三角筋前部・中部・上腕三頭筋", type: "コンパウンド", equipment: "自重", bw: true, bwRatio: 0.70,
+    desc: "腕立て伏せの姿勢からお尻を高く突き上げ、身体を逆V字（パイク姿勢）にする。頭頂部を両手の少し前の床へ近づけるように肘を曲げ、肩の力で斜め上へ押し戻す。",
+    benefit: "器具なしでオーバーヘッドプレスに近い高負荷を三角筋前部・中部へかけられる自重肩トレの王道。" },
+  { id: "ex_inverted_row", name: "インバーテッドロウ（斜め懸垂）", part: "back", subTarget: "僧帽筋中部・広背筋・菱形筋・上腕二頭筋", type: "コンパウンド", equipment: "自重", bw: true, bwRatio: 0.65,
+    desc: "腰〜胸の高さのバーの下に仰向けに入り、バーを肩幅よりやや広く握る。頭から踵まで一直線を保ち、肩甲骨を寄せながら胸をバーへ引き上げてゆっくり下ろす。",
+    benefit: "懸垂より負荷を調整しやすく、背中の厚みを作る水平プル刺激を自重で安全に得られる。" },
+  { id: "ex_bw_squat", name: "自重スクワット", part: "legs", subTarget: "大腿四頭筋・大臀筋・ハムストリングス", type: "コンパウンド", equipment: "自重", bw: true, bwRatio: 0.70,
+    desc: "足を肩幅よりやや広く開き、つま先を少し外へ向ける。胸を張り、太ももが床と平行以下になるまでお尻を後ろへ引きながら深くしゃがみ、足裏全体で押し上げる。",
+    benefit: "場所を選ばず下半身全体をバランスよく鍛えられる基本種目。ウォームアップや高レップ追い込みにも優秀。" },
+  { id: "ex_bw_bulgarian", name: "自重ブルガリアンスクワット", part: "legs", subTarget: "大臀筋・大腿四頭筋・ハムストリングス", type: "コンパウンド", equipment: "自重", bw: true, bwRatio: 0.60,
+    desc: "後ろ足の甲を椅子やベンチに乗せ、前足に体重の8割を乗せて真下へ深くしゃがむ。上体を少し前傾するとお尻に、立てると前ももに強く効く。",
+    benefit: "片脚に体重が集中するため自重でも強烈な刺激が入り、ヒップアップと左右差改善に極めて効果的。" },
+  { id: "ex_bw_lunge", name: "自重ランジ", part: "legs", subTarget: "大腿四頭筋・大臀筋・内転筋", type: "コンパウンド", equipment: "自重", bw: true, bwRatio: 0.55,
+    desc: "背筋を伸ばして一歩大きく踏み出し、後ろ膝が床スレスレになるまで腰を真下に落とす。前足の踵で床を力強く蹴って元の位置へ戻る。",
+    benefit: "器具なしで下半身の筋力と動的バランス・股関節の柔軟性を同時に鍛えられる。" },
+  { id: "ex_bw_calf_raise", name: "自重カーフレイズ", part: "legs", subTarget: "腓腹筋・ヒラメ筋（ふくらはぎ）", type: "アイソレーション", equipment: "自重", bw: true, bwRatio: 0.60,
+    desc: "壁や柱に軽く手を添え、段差の端に母指球を乗せる。踵を限界まで下げてふくらはぎを伸ばし切り、つま先立ちの頂点で1秒キープする（片脚で行うとさらに高負荷）。",
+    benefit: "どこでも手軽にふくらはぎをフルレンジで追い込める自重アイソレーション種目。" },
+  { id: "ex_bench_dips", name: "ベンチディップス", part: "arms", subTarget: "上腕三頭筋・三角筋前部", type: "コンパウンド", equipment: "自重", bw: true, bwRatio: 0.65,
+    desc: "ベンチや椅子の端に肩幅で手を後ろ向きにつき、脚を前に伸ばす。背中をベンチに沿わせたまま肘を真後ろへ90度まで曲げて腰を下ろし、三頭筋で押し上げる。",
+    benefit: "器具なしで上腕三頭筋に強い負荷をかけられ、膝の曲げ伸ばしで強度を自在に調整できる。" },
+  { id: "ex_chinup_arms", name: "逆手懸垂（チンアップ・二頭狙い）", part: "arms", subTarget: "上腕二頭筋・広背筋下部", type: "コンパウンド", equipment: "自重", bw: true, bwRatio: 0.90,
+    desc: "手のひらを自分に向けた逆手（アンダーグリップ）で肩幅程度にバーを握る。肘を身体の前へ引き下げる意識で顎がバーを越えるまで引き上げ、ゆっくりネガティブを効かせて下ろす。",
+    benefit: "自重種目の中で上腕二頭筋に最も高い負荷をかけられるコンパウンド種目。" },
+  { id: "ex_reverse_crunch", name: "リバースクランチ", part: "abs", subTarget: "腹直筋下部・腹横筋", type: "アイソレーション", equipment: "自重", bw: true, bwRatio: 0.30,
+    desc: "仰向けになり膝を90度に曲げて足を浮かせる。反動を使わず、下腹部の力で骨盤を丸め込むようにお尻を床から持ち上げ、ゆっくりコントロールして戻す。",
+    benefit: "首や腰への負担が少なく、意識しにくい下腹部（腹直筋下部）をピンポイントに収縮させられる。" },
+  { id: "ex_leg_raise", name: "レッグレイズ", part: "abs", subTarget: "腹直筋下部・腸腰筋", type: "アイソレーション", equipment: "自重", bw: true, bwRatio: 0.35,
+    desc: "仰向けで両手をお尻の横に置き、腰が床から浮かないよう腹圧を締める。両脚を揃えて床スレスレから垂直付近まで持ち上げ、下ろすときはゆっくり耐える。",
+    benefit: "脚の重みをテコにして下腹部に強い伸張性負荷をかけられる定番の自重腹筋種目。" },
+  { id: "ex_bicycle_crunch", name: "バイシクルクランチ", part: "abs", subTarget: "腹斜筋・腹直筋全体", type: "アイソレーション", equipment: "自重", bw: true, bwRatio: 0.30,
+    desc: "仰向けで頭の後ろに軽く手を添え、肩甲骨を浮かせる。自転車を漕ぐように片膝を引き寄せながら反対側の肘（肩）を近づけ、肋骨ごとひねって左右交互に繰り返す。",
+    benefit: "腹直筋と腹斜筋を同時に高強度で刺激でき、引き締まった体幹とくびれ作りに非常に効果的。" }
 
 ];
 
@@ -3703,6 +3804,7 @@ function createDefaultState() {
     aiAdvice: {},
     lastBackupAt: null,
     backupWorkoutCount: 0,
+    reminders: [],
     reminder: {
       nextDate: "",
       nextTime: "19:00",
@@ -3710,6 +3812,117 @@ function createDefaultState() {
       note: ""
     }
   };
+}
+
+const PRESET_RENAME_MAP = {
+  ex_side_raise: "サイドレイズ",
+  ex_rear_delt_machine: "リアデルトフライマシン"
+};
+
+const PUSHUP_HAND_OPTIONS = [
+  { key: "standard", label: "標準 (+0.00)", short: "標準", mod: 0.00 },
+  { key: "wide",     label: "ワイド (-0.03 / 大胸筋外側)", short: "ワイド", mod: -0.03 },
+  { key: "narrow",   label: "ナロー・ダイヤモンド (+0.05 / 三頭・胸内側)", short: "ナロー", mod: 0.05 },
+  { key: "low",      label: "胸の下・低め (+0.08 / 大胸筋下部・高負荷)", short: "胸の下・低め", mod: 0.08 }
+];
+
+const PUSHUP_INCLINE_OPTIONS = [
+  { key: "flat",    label: "フラット (0.65)", short: "フラット", base: 0.65 },
+  { key: "decline", label: "足台あり・デクライン (0.78 / 大胸筋上部・高負荷)", short: "足台(デクライン)", base: 0.78 },
+  { key: "incline", label: "手台あり・インクライン (0.45 / 軽負荷)", short: "手台(インクライン)", base: 0.45 },
+  { key: "knees",   label: "膝つき (0.45 / 軽負荷)", short: "膝つき", base: 0.45 }
+];
+
+function isPushupExercise(ex) {
+  return !!(ex && ex.id === "ex_pushup");
+}
+
+function getPushupFactor(entry) {
+  const incKey = (entry && entry.pushupIncline) || "flat";
+  const handKey = (entry && entry.pushupHand) || "standard";
+  const incObj = PUSHUP_INCLINE_OPTIONS.find(o => o.key === incKey) || PUSHUP_INCLINE_OPTIONS[0];
+  const handObj = PUSHUP_HAND_OPTIONS.find(o => o.key === handKey) || PUSHUP_HAND_OPTIONS[0];
+  return Math.max(0.2, Math.round((incObj.base + handObj.mod) * 100) / 100);
+}
+
+function formatPushupOptionLabel(entry) {
+  if (!entry || entry.exerciseId !== "ex_pushup") return "";
+  const incKey = entry.pushupIncline || "flat";
+  const handKey = entry.pushupHand || "standard";
+  const incObj = PUSHUP_INCLINE_OPTIONS.find(o => o.key === incKey) || PUSHUP_INCLINE_OPTIONS[0];
+  const handObj = PUSHUP_HAND_OPTIONS.find(o => o.key === handKey) || PUSHUP_HAND_OPTIONS[0];
+  return `${incObj.short}・${handObj.short}`;
+}
+
+function normalizeReminders() {
+  if (!Array.isArray(appState.reminders)) appState.reminders = [];
+  // 既存の単一 appState.reminder から未移行データを自動移行
+  if (appState.reminder && appState.reminder.nextDate) {
+    const legacy = appState.reminder;
+    const legacyDate = String(legacy.nextDate || "").trim();
+    const legacyTime = legacy.nextTime || "19:00";
+    const legacyNote = legacy.note || "";
+    const alreadyExists = appState.reminders.some(r =>
+      r && r.date === legacyDate && (r.time || "19:00") === legacyTime && (r.note || "") === legacyNote
+    );
+    if (legacyDate && !alreadyExists && appState.reminders.length === 0) {
+      appState.reminders.push({
+        id: genId("rem"),
+        date: legacyDate,
+        time: legacyTime,
+        parts: Array.isArray(legacy.parts) ? [...legacy.parts] : [],
+        note: legacyNote
+      });
+    }
+  }
+  appState.reminders = appState.reminders
+    .filter(r => r && r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+    .map(r => ({
+      id: r.id || genId("rem"),
+      date: r.date,
+      time: r.time || "19:00",
+      parts: Array.isArray(r.parts) ? r.parts.filter(p => !!PARTS[p]) : [],
+      note: String(r.note || "")
+    }))
+    .sort((a, b) => (`${a.date} ${a.time}`).localeCompare(`${b.date} ${b.time}`));
+
+  // 旧互換のため直近の今後の予定を appState.reminder にミラー同期
+  const t = todayStr();
+  const upcoming = appState.reminders.filter(r => r.date >= t);
+  if (upcoming.length > 0) {
+    const first = upcoming[0];
+    appState.reminder = { nextDate: first.date, nextTime: first.time, parts: [...first.parts], note: first.note };
+  } else {
+    appState.reminder = { nextDate: "", nextTime: appState.reminder?.nextTime || "19:00", parts: [], note: "" };
+  }
+  return appState.reminders;
+}
+
+function getUpcomingReminders() {
+  const t = todayStr();
+  return normalizeReminders().filter(r => r.date >= t);
+}
+
+function getRemindersByDate(dateStr) {
+  return normalizeReminders().filter(r => r.date === dateStr);
+}
+
+function syncPresetExercisesAndRenames() {
+  if (!Array.isArray(appState.exercises)) appState.exercises = deepClone(PRESET_EXERCISES);
+  const deletedSet = new Set(appState.deletedPresetIds || []);
+  // 改修5: 既存マスタの不要な括弧説明を自動更新
+  appState.exercises.forEach(ex => {
+    if (ex && PRESET_RENAME_MAP[ex.id]) {
+      ex.name = PRESET_RENAME_MAP[ex.id];
+    }
+  });
+  // 新規プリセット種目をマージ（削除済みは除外）
+  const existingIds = new Set(appState.exercises.map(e => e.id));
+  PRESET_EXERCISES.forEach(pe => {
+    if (!existingIds.has(pe.id) && !deletedSet.has(pe.id)) {
+      appState.exercises.push(deepClone(pe));
+    }
+  });
 }
 
 let appState = createDefaultState();
@@ -3736,6 +3949,7 @@ let discoverSeedInput = 1;
 let discoverSeedLib = 1;
 let currentGuideExId = null;
 let editingTplId = null;
+let editingReminderId = null;
 let editingTplExIds = [];
 let swappingEntryIdx = null;
 let sessionTimerInterval = null;
@@ -3778,14 +3992,8 @@ function loadState() {
         if (!Array.isArray(appState.templates) || appState.templates.length === 0) {
           appState.templates = deepClone(DEFAULT_TEMPLATES);
         }
-        // 新規プリセット種目が追加されていた場合にマージ（削除済みは除外）
-        const existingIds = new Set((appState.exercises || []).map(e => e.id));
-        const deletedSet = new Set(appState.deletedPresetIds);
-        PRESET_EXERCISES.forEach(pe => {
-          if (!existingIds.has(pe.id) && !deletedSet.has(pe.id)) {
-            appState.exercises.push(deepClone(pe));
-          }
-        });
+        syncPresetExercisesAndRenames();
+        normalizeReminders();
         selectedGoal = appState.profile.defaultGoal || "hypertrophy";
         syncLatestBodyWeightToProfile();
         return;
@@ -3813,6 +4021,8 @@ function performUndo() {
   const item = undoStack.pop();
   try {
     appState = JSON.parse(item.snapshot);
+    normalizeReminders();
+    editingReminderId = null;
     saveState();
     renderAll();
     updateUndoBtn();
@@ -3904,11 +4114,15 @@ function isAssistExercise(ex) {
   return ASSIST_EXERCISE_IDS.has(ex.id) || /アシスト/.test(ex.name || "");
 }
 
-function getEffectiveLoadWeight(ex, inputWeight, bodyWeight) {
+function getEffectiveLoadWeight(ex, inputWeight, bodyWeight, entry = null) {
   const bw = Number(bodyWeight) || appState.profile.weight || 75;
   const w = Number(inputWeight) || 0;
   if (isAssistExercise(ex)) {
     return Math.max(0, Math.round((bw - w) * 10) / 10);
+  }
+  if (isPushupExercise(ex)) {
+    const factor = getPushupFactor(entry);
+    return Math.max(0, Math.round((bw * factor + w) * 10) / 10);
   }
   if (ex && ex.bw && w === 0) {
     return Math.round(bw * 0.6);
@@ -3924,7 +4138,7 @@ function calcEntryVolume(entry, dayBodyWeight, includeWarmup = false) {
     if (!includeWarmup && s.type === "warmup") return;
     const w = Number(s.weight) || 0;
     const r = Number(s.reps) || 0;
-    const effW = getEffectiveLoadWeight(ex, w, bw);
+    const effW = getEffectiveLoadWeight(ex, w, bw, entry);
     vol += effW * r;
   });
   return Math.round(vol);
@@ -3979,7 +4193,7 @@ function getExerciseHistory(exerciseId, beforeDateStr = null) {
           if (s.neg) negCount++;
           const w = Number(s.weight) || 0;
           const r = Number(s.reps) || 0;
-          const effW = getEffectiveLoadWeight(ex, w, bw);
+          const effW = getEffectiveLoadWeight(ex, w, bw, en);
           const rpe = (s.rpe !== undefined && s.rpe !== null && !isNaN(Number(s.rpe))) ? Number(s.rpe) : 8.0;
           sumReps += r;
           rpeSum += rpe;
@@ -4074,6 +4288,9 @@ function isEntryDbSingle(entry) {
 }
 
 function formatGripLabel(entry) {
+  if (entry && entry.exerciseId === "ex_pushup") {
+    return formatPushupOptionLabel(entry);
+  }
   const parts = [];
   if (entry.gripWidth) parts.push(entry.gripWidth);
   if (entry.gripStyle) parts.push(entry.gripStyle);
@@ -4155,6 +4372,7 @@ function pauseSessionTimer() {
   }
   ensureSessionTickLoop();
   updateSessionTimerUI();
+  renderReminderHeaderAndBanner();
   showToast("⏸ 経過時間を一時停止しました", "info");
 }
 
@@ -4320,29 +4538,34 @@ function openAiAnalysisModal(target) {
   const resEl = document.getElementById("aiModalResult");
   const hasKey = !!(appState.aiConfig && appState.aiConfig.apiKey && appState.aiConfig.apiKey.trim());
 
+  const targetDate = target.dateStr || activeDate;
   if (target.mode === "single") {
     const ex = getExerciseById(target.exerciseId);
-    const day = target.dateStr ? appState.workouts[target.dateStr] : null;
+    const day = targetDate ? appState.workouts[targetDate] : null;
     const dayEntry = (day && typeof target.entryIdx === "number") ? day.entries[target.entryIdx] : null;
     titleEl.textContent = `🤖 AI分析：${ex ? ex.name : ""}`;
     const saved = appState.aiAdvice?.[target.exerciseId];
-    const offline = analyzeMemoOffline(target.exerciseId);
+    const offline = analyzeMemoOffline(target.exerciseId, targetDate);
+    const todayMemo = (dayEntry && dayEntry.memo) ? dayEntry.memo.trim() : "";
     if (dayEntry && dayEntry.aiMemo) {
-      statusEl.textContent = `本日（${target.dateStr}）に保存済みの種目AIメモ`;
+      statusEl.textContent = `本日（${targetDate}）に保存済みの種目AIメモ`;
       resEl.textContent = dayEntry.aiMemo;
     } else if (saved) {
       statusEl.textContent = `保存済みアドバイス（${saved.updatedAt.slice(0, 10)} / ${saved.source}）`;
       resEl.textContent = saved.text;
-    } else if (offline) {
-      statusEl.textContent = "オフライン簡易解析結果（Gemini APIでさらに詳しく分析可能）";
-      resEl.textContent = `${offline.tip}\n\n前回メモ(${offline.date}): ${offline.memo}`;
+    } else if (todayMemo || offline) {
+      statusEl.textContent = "オフラインメモ確認（Gemini APIで詳しく分析可能）";
+      const parts = [];
+      if (todayMemo) parts.push(`📝 本日のメモ（${targetDate}）:\n${todayMemo}`);
+      if (offline) parts.push(`⏪ 前回メモ（${offline.date}）:\n${offline.memo}`);
+      resEl.textContent = parts.join("\n\n");
     } else {
       statusEl.textContent = hasKey ? "「✨ Gemini APIで分析」を押してアドバイスを生成できます" : "APIキー未設定：下の「相談プロンプトをコピー」が使えます";
       resEl.textContent = buildAiAnalysisPrompt(target);
     }
   } else if (target.mode === "summary") {
-    titleEl.textContent = `📊 本日のAI総評（全体分析：${target.dateStr}）`;
-    const day = appState.workouts[target.dateStr];
+    titleEl.textContent = `📊 本日のAI総評（全体分析：${targetDate}）`;
+    const day = appState.workouts[targetDate];
     const cleanSum = extractDaySummaryOnly(day?.aiSummary || "");
     if (cleanSum) {
       statusEl.textContent = `保存済みの全体総評（${(day.aiSummaryAt || "").slice(0, 10)} / ${day.aiSummaryModel || "Gemini"}）— 「✨ Gemini APIで分析」で総評のみ再生成できます`;
@@ -4352,16 +4575,21 @@ function openAiAnalysisModal(target) {
       resEl.textContent = buildAiAnalysisPrompt(target);
     }
   } else {
-    titleEl.textContent = `🤖 今日の全種目メモ 一括AI分析（${target.dateStr}）`;
-    const day = appState.workouts[target.dateStr];
+    titleEl.textContent = `🤖 今日の全種目メモ 一括AI分析（${targetDate}）`;
+    const day = appState.workouts[targetDate];
     const cleanSum = extractDaySummaryOnly(day?.aiSummary || "");
     if (cleanSum) {
-      statusEl.textContent = `本日（${target.dateStr}）のAI総評（${(day.aiSummaryAt || "").slice(0, 10)} / ${day.aiSummaryModel || "Gemini"}）— 再実行で種目別＆総評を更新`;
+      statusEl.textContent = `本日（${targetDate}）のAI総評（${(day.aiSummaryAt || "").slice(0, 10)} / ${day.aiSummaryModel || "Gemini"}）— 再実行で種目別＆総評を更新`;
       resEl.textContent = cleanSum;
     } else {
       const offlineLines = (day?.entries || []).map(en => {
-        const of = analyzeMemoOffline(en.exerciseId);
-        return `■ ${en.exerciseName}\n  ${of ? of.tip : (en.memo ? `メモ: ${en.memo}` : "メモなし")}`;
+        const of = analyzeMemoOffline(en.exerciseId, targetDate);
+        const todayMemo = (en.memo || "").trim();
+        const sub = [];
+        if (todayMemo) sub.push(`  📝 本日のメモ（${targetDate}）: ${todayMemo}`);
+        if (of) sub.push(`  ⏪ 前回メモ（${of.date}）: ${of.memo}`);
+        if (sub.length === 0) sub.push("  メモなし");
+        return `■ ${en.exerciseName}\n${sub.join("\n")}`;
       }).join("\n\n");
       statusEl.textContent = hasKey ? "Gemini APIで分析して「各種目のアドバイス」と「全体総評」を分けて自動保存します" : "APIキー未設定：オフライン簡易解析を表示中（プロンプトコピー可）";
       resEl.textContent = offlineLines || "種目がありません。";
@@ -6051,7 +6279,10 @@ function renderTodayEntries() {
       aiBoxHtml = `<div class="offline-hint-box">${escHtml(offlineHint.tip)}</div>`;
     }
 
-    // 背中種目のグリップ選択UI
+    // 背中種目のグリップ選択UI / 腕立て伏せ専用オプションUI
+    const isPushupEx = isPushupExercise(exObj);
+    const pushupFactor = isPushupEx ? getPushupFactor(en) : 0;
+    const pushupBaseEff = isPushupEx ? getEffectiveLoadWeight(exObj, 0, day.bodyWeight, en) : 0;
     const gripBarHtml = en.part === "back" ? `
       <div class="grip-bar">
         <span style="color:var(--accent);font-weight:800;">✋ グリップ:</span>
@@ -6067,7 +6298,17 @@ function renderTodayEntries() {
           <option value="逆手" ${en.gripStyle === "逆手" ? "selected" : ""}>逆手</option>
           <option value="パラレル" ${en.gripStyle === "パラレル" ? "selected" : ""}>パラレル</option>
         </select>
-      </div>` : "";
+      </div>` : (isPushupEx ? `
+      <div class="grip-bar">
+        <span style="color:var(--accent);font-weight:800;">💪 フォーム負荷:</span>
+        <select class="grip-select" data-epushinc="${eIdx}" aria-label="傾斜・段差">
+          ${PUSHUP_INCLINE_OPTIONS.map(o => `<option value="${o.key}" ${(en.pushupIncline || "flat") === o.key ? "selected" : ""}>${escHtml(o.label)}</option>`).join("")}
+        </select>
+        <select class="grip-select" data-epushhand="${eIdx}" aria-label="手の位置">
+          ${PUSHUP_HAND_OPTIONS.map(o => `<option value="${o.key}" ${(en.pushupHand || "standard") === o.key ? "selected" : ""}>${escHtml(o.label)}</option>`).join("")}
+        </select>
+        <span style="color:var(--gold);font-weight:800;font-size:10.5px;">係数${pushupFactor.toFixed(2)} (自重実${pushupBaseEff}kg)</span>
+      </div>` : "");
 
     let normalCounter = 0;
     let workCounter = 0;
@@ -6085,10 +6326,13 @@ function renderTodayEntries() {
       const rowCls = (s.done ? " done" : "") + (sType === "warmup" ? " is-warmup" : "") + (sType === "drop" ? " is-drop" : "") + (isNextUp ? " next-up" : "") + (isNeg ? " is-neg" : "");
       const isAssistEx = isAssistExercise(exObj);
       const dispW = dbSingle ? Math.round(((Number(s.weight) || 0) / 2) * 10) / 10 : (Number(s.weight) || 0);
-      const effAssistW = isAssistEx ? getEffectiveLoadWeight(exObj, s.weight, day.bodyWeight) : null;
+      const effAssistW = isAssistEx ? getEffectiveLoadWeight(exObj, s.weight, day.bodyWeight, en) : null;
+      const effPushupW = isPushupEx ? getEffectiveLoadWeight(exObj, s.weight, day.bodyWeight, en) : null;
       const dbTotalHint = isAssistEx
         ? `<div class="db-total-hint">実${effAssistW}kg</div>`
-        : (dbSingle ? `<div class="db-total-hint">計${s.weight}kg</div>` : "");
+        : (isPushupEx
+            ? `<div class="db-total-hint">実${effPushupW}kg</div>`
+            : (dbSingle ? `<div class="db-total-hint">計${s.weight}kg</div>` : ""));
       const prevLineHtml = prevSetObj
         ? `<div class="set-prev-inline">
              <span>前回: <strong>${dbSingle ? `片${Math.round((prevSetObj.weight/2)*10)/10}kg(計${prevSetObj.weight}kg)` : `${prevSetObj.weight}kg`} × ${prevSetObj.reps}</strong> (R${prevSetObj.rpe}${prevSetObj.neg ? "/🐢" : ""})</span>
@@ -6141,7 +6385,7 @@ function renderTodayEntries() {
             ${negBadgeHtml}
             <span>${escHtml(en.exerciseName)}</span>
           </div>
-          <div class="entry-meta">${goalLbl}${gripLbl ? ` [${escHtml(gripLbl)}]` : ""} ｜ 本番負荷 ${vol.toLocaleString()} kg ｜ 平均RPE ${avgRpe}</div>
+          <div class="entry-meta">${goalLbl}${gripLbl ? ` [${escHtml(gripLbl)}${isPushupEx ? ` / 実${pushupBaseEff}kg` : ""}]` : ""} ｜ 本番負荷 ${vol.toLocaleString()} kg ｜ 平均RPE ${avgRpe}</div>
         </div>
         <div class="entry-head-actions">
           <div class="entry-head-row">
@@ -6177,7 +6421,7 @@ function renderTodayEntries() {
         </select>
       </div>
       <div class="set-header-row">
-        <div>種別</div><div>🐢</div><div>${isAssistExercise(exObj) ? "アシストkg" : (dbSingle ? "片方kg" : "重量kg")}</div><div>${lrMode ? "左/右" : (en.exerciseId === "ex_plank" ? "秒数" : "回数")}</div><div>RPE</div><div>済</div><div></div>
+        <div>種別</div><div>🐢</div><div>${isAssistExercise(exObj) ? "アシストkg" : (isPushupEx ? "加重kg" : (dbSingle ? "片方kg" : "重量kg"))}</div><div>${lrMode ? "左/右" : (en.exerciseId === "ex_plank" ? "秒数" : "回数")}</div><div>RPE</div><div>済</div><div></div>
       </div>
       <div>${setsHtml}</div>
       <input type="text" class="entry-memo-input" placeholder="種目メモ（フォーム・効き具合・違和感など → AI分析に活用）" value="${escHtml(en.memo || "")}" data-ememo="${eIdx}">
@@ -6221,6 +6465,18 @@ function renderTodayEntries() {
     const selGripS = card.querySelector(`[data-egrips="${eIdx}"]`);
     if (selGripS) selGripS.onchange = (e) => {
       appState.workouts[activeDate].entries[eIdx].gripStyle = e.target.value;
+      saveState(); renderAll();
+    };
+    const selPushInc = card.querySelector(`[data-epushinc="${eIdx}"]`);
+    if (selPushInc) selPushInc.onchange = (e) => {
+      pushUndo("腕立て傾斜変更");
+      appState.workouts[activeDate].entries[eIdx].pushupIncline = e.target.value;
+      saveState(); renderAll();
+    };
+    const selPushHand = card.querySelector(`[data-epushhand="${eIdx}"]`);
+    if (selPushHand) selPushHand.onchange = (e) => {
+      pushUndo("腕立て手幅変更");
+      appState.workouts[activeDate].entries[eIdx].pushupHand = e.target.value;
       saveState(); renderAll();
     };
     card.querySelector(`[data-enegall="${eIdx}"]`).onclick = () => {
@@ -6562,7 +6818,8 @@ function getExerciseAnimKey(ex) {
   if (id === "ex_bench" || id === "ex_smith_bench" || id === "ex_decline_bench" || id === "ex_narrow_bench") return "bench_bb";
 
   // 背中
-  if (id === "ex_pullup" || id === "ex_assist_pullup" || id === "ex_assist_chinup_under") return /アシスト/.test(name) ? "assist_pullup" : "pullup";
+  if (id === "ex_pullup" || id === "ex_assist_pullup" || id === "ex_assist_chinup_under" || id === "ex_chinup_arms") return /アシスト/.test(name) ? "assist_pullup" : "pullup";
+  if (id === "ex_inverted_row") return "inverted_row";
   if (id === "ex_latpull" || id === "ex_latpull_narrow" || id === "ex_cable_lat_onearm") return "lat_pull";
   if (id === "ex_seated_row" || id === "ex_cable_high_row") return "seated_cable_row";
   if (id === "ex_machine_row" || id === "ex_machine_high_row") return "machine_row";
@@ -6574,6 +6831,7 @@ function getExerciseAnimKey(ex) {
   if (id === "ex_shrug") return "shrug_db";
 
   // 肩
+  if (id === "ex_pike_pushup") return "pike_pushup";
   if (id === "ex_ohp" || id === "ex_smith_shpress") return "ohp_bb";
   if (id === "ex_db_shpress" || id === "ex_arnold") return "shpress_db";
   if (id === "ex_machine_shpress") return "shpress_machine";
@@ -6588,19 +6846,23 @@ function getExerciseAnimKey(ex) {
 
   // 足
   if (id === "ex_squat" || id === "ex_smith_squat") return "squat_bb";
+  if (id === "ex_bw_squat") return "squat_bw";
   if (id === "ex_cable_goblet_squat") return "squat_cable";
   if (id === "ex_bulgarian") return "bulgarian_db";
+  if (id === "ex_bw_bulgarian") return "bulgarian_bw";
   if (id === "ex_lunge") return "lunge_db";
+  if (id === "ex_bw_lunge") return "lunge_bw";
   if (id === "ex_legpress" || id === "ex_hack_squat") return "leg_press";
   if (id === "ex_leg_ext") return "leg_ext";
   if (id === "ex_leg_curl" || id === "ex_seated_leg_curl") return "leg_curl";
   if (id === "ex_hip_thrust") return "hip_thrust";
-  if (id === "ex_calf_raise" || id === "ex_seated_calf") return "calf_raise";
+  if (id === "ex_calf_raise" || id === "ex_seated_calf" || id === "ex_bw_calf_raise") return "calf_raise";
   if (id === "ex_cable_pull_through") return "pull_through";
   if (id === "ex_cable_kickback") return "kickback_cable";
   if (id === "ex_hip_abduction" || id === "ex_hip_adduction") return "hip_abd_add";
 
   // 腕
+  if (id === "ex_bench_dips") return "bench_dips";
   if (id === "ex_bb_curl") return "curl_bb";
   if (id === "ex_db_curl" || id === "ex_hammer_curl") return "curl_db";
   if (id === "ex_inc_db_curl") return "curl_inc_db";
@@ -6616,7 +6878,13 @@ function getExerciseAnimKey(ex) {
   if (id === "ex_hanging_leg") return "hanging_leg";
   if (id === "ex_dragonflag") return "dragonflag";
   if (id === "ex_plank") return "plank";
-  if (id === "ex_russian_twist" || id === "ex_cable_woodchop" || id === "ex_cable_pallof_press" || id === "ex_side_bend") return "core_twist";
+  if (id === "ex_russian_twist") return "russian_twist";
+  if (id === "ex_side_bend") return "side_bend";
+  if (id === "ex_cable_woodchop") return "cable_woodchop";
+  if (id === "ex_cable_pallof_press") return "cable_pallof_press";
+  if (id === "ex_reverse_crunch") return "reverse_crunch";
+  if (id === "ex_leg_raise") return "leg_raise";
+  if (id === "ex_bicycle_crunch") return "bicycle_crunch";
 
   // カスタム種目フォールバック（名前・器具・部位で推定）
   if (part === "chest") {
@@ -6766,21 +7034,23 @@ function buildExerciseAnimSvg(ex) {
       break;
 
     case "pec_fly_machine":
-      // 俯瞰/正面ペックフライマシン：背もたれに座り左右アームを胸の前で閉じる
+      // 俯瞰ペックフライマシン：腕をほぼ伸ばしたごく自然なカーブのまま胸前で大きく弧を描いて閉じる
       svg = `
         <rect x="94" y="84" width="52" height="12" rx="4" fill="${eqCol}"/>
         <circle cx="120" cy="70" r="10" fill="${bodyCol}"/>
         <ellipse cx="120" cy="60" rx="18" ry="8" fill="${col}" class="anim-muscle"/>
-        ${aLine([102,68], [64,62], [102,68], [94,36], limbCol, 5.5)}
-        ${aLine([64,62], [58,42], [94,36], [112,24], limbCol, 5.5)}
-        ${aLine([138,68], [176,62], [138,68], [146,36], limbCol, 5.5)}
-        ${aLine([176,62], [182,42], [146,36], [128,24], limbCol, 5.5)}
-        ${aCircle([58,42], [112,24], 5, "#facc15")}
-        ${aCircle([182,42], [128,24], 5, "#facc15")}
-        <path d="M56,34 Q82,16 112,16" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
-        <path d="M184,34 Q158,16 128,16" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
-        <text x="120" y="114" fill="#94a3b8" font-size="10" text-anchor="middle" font-weight="700">▲ 上から見た動作（肘を前に閉じる）</text>`;
-      cap = "ペックフライ（上から見た図）：肘を軽く曲げ、胸の前で大きく閉じる";
+        ${aLine([102,68], [76,66], [102,68], [98,42], limbCol, 5.5)}
+        ${aLine([76,66], [52,58], [98,42], [111,20], limbCol, 5.5)}
+        ${aJoint([76,66], [98,42])}
+        ${aLine([138,68], [164,66], [138,68], [142,42], limbCol, 5.5)}
+        ${aLine([164,66], [188,58], [142,42], [129,20], limbCol, 5.5)}
+        ${aJoint([164,66], [142,42])}
+        ${aCircle([52,58], [111,20], 5, "#facc15")}
+        ${aCircle([188,58], [129,20], 5, "#facc15")}
+        <path d="M50,48 Q66,22 104,16" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <path d="M190,48 Q174,22 136,16" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>
+        <text x="120" y="114" fill="#94a3b8" font-size="10" text-anchor="middle" font-weight="700">▲ 上から見た動作（腕をほぼ伸ばして大きく弧を描く）</text>`;
+      cap = "ペックフライ（上から見た図）：腕をほぼまっすぐ（ごく自然な軽いカーブ）に保ち胸の前で大きく閉じる";
       break;
 
     case "db_fly":
@@ -6838,15 +7108,16 @@ function buildExerciseAnimSvg(ex) {
       break;
 
     case "pushup":
-      // 横向き腕立て伏せ
+      // 横向き腕立て伏せ（頭が左・足が右：肘は正しく足側・後方へ曲がる）
       svg = `${floor}
-        ${aCircle([64,62], [64,88], 7.5, bodyCol)}
-        ${aLine([72,66], [186,108], [72,92], [186,108], bodyCol, 6)}
-        ${aCircle([92,76], [92,98], 7, col, "none", 0, "anim-muscle")}
-        ${aLine([84,72], [80,92], [84,96], [70,96], limbCol, 5)}
-        ${aLine([80,92], [84,112], [70,96], [84,112], limbCol, 5)}
+        ${aCircle([64,62], [64,86], 7.5, bodyCol)}
+        ${aLine([72,66], [186,108], [72,90], [186,108], bodyCol, 6)}
+        ${aCircle([92,76], [92,96], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([84,72], [86,92], [84,94], [102,99], limbCol, 5)}
+        ${aLine([86,92], [84,112], [102,99], [84,112], limbCol, 5)}
+        ${aJoint([86,92], [102,99])}
         <line x1="42" y1="58" x2="42" y2="94" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
-      cap = "腕立て伏せ：頭から踵まで一直線のまま、胸を床へ近づけて押し返す";
+      cap = "腕立て伏せ：頭から踵まで一直線のまま、肘を後方（足側）へ曲げて押し返す";
       break;
 
     case "pullup":
@@ -6962,18 +7233,20 @@ function buildExerciseAnimSvg(ex) {
       break;
 
     case "cable_pullover":
-      // 横向きストレートアームプルダウン／ケーブルプルオーバー
+      // 横向きストレートアームプルダウン／ケーブルプルオーバー（マシン側・左へ股関節から前傾）
       svg = `${floor}
         <rect x="34" y="14" width="8" height="100" rx="2" fill="${eqCol}"/>
-        <circle cx="146" cy="36" r="8" fill="${bodyCol}"/>
-        <line x1="140" y1="44" x2="122" y2="76" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
-        <line x1="122" y1="76" x2="126" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
-        <ellipse cx="132" cy="60" rx="6" ry="12" transform="rotate(28 132 60)" fill="${col}" class="anim-muscle"/>
-        ${aLine([42,22], [86,38], [42,22], [114,82], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
-        ${aLine([136,48], [86,38], [136,48], [114,82], limbCol, 5.5)}
-        ${aCircle([86,38], [114,82], 4.5, "#facc15")}
-        <path d="M78,46 Q74,72 102,88" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
-      cap = "ケーブルプルオーバー：肘を伸ばしたまま、頭上から太ももへ引き下げる";
+        <circle cx="42" cy="22" r="3.5" fill="#facc15"/>
+        <circle cx="116" cy="36" r="8" fill="${bodyCol}"/>
+        <line x1="124" y1="46" x2="154" y2="72" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="154" y1="72" x2="142" y2="94" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="142" y1="94" x2="146" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="140" cy="60" rx="12" ry="5.5" transform="rotate(40 140 60)" fill="${col}" class="anim-muscle"/>
+        ${aLine([42,22], [78,34], [42,22], [134,92], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([124,46], [78,34], [124,46], [134,92], limbCol, 5.5)}
+        ${aCircle([78,34], [134,92], 4.5, "#facc15")}
+        <path d="M74,44 Q80,82 122,92" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "ストレートアームプルダウン：マシン側（左）へ前傾し、肘を伸ばしたまま太もも前へ引き下げる";
       break;
 
     case "deadlift_bb":
@@ -7164,9 +7437,11 @@ function buildExerciseAnimSvg(ex) {
       break;
 
     case "squat_bb":
+    case "squat_bw":
     case "squat_cable":
-      // 横向き全身バーベルスクワット（股関節・膝・足首がしっかり連動）
+      // 横向き全身スクワット（股関節・膝・足首がしっかり連動）
       const isCabSq = key === "squat_cable";
+      const isBwSq = key === "squat_bw";
       svg = `${floor}
         ${isCabSq ? `<rect x="196" y="20" width="8" height="94" rx="2" fill="${eqCol}"/>` : ""}
         ${aCircle([120,22], [128,48], 8, bodyCol)}
@@ -7179,16 +7454,21 @@ function buildExerciseAnimSvg(ex) {
           ? aLine([196,106], [136,52], [196,106], [144,74], "#94a3b8", 1.8, 'stroke-dasharray="4,2"') +
             aLine([118,38], [136,52], [122,62], [144,74], limbCol, 5) +
             aCircle([136,52], [144,74], 4.5, "#facc15")
-          : aLine([118,36], [112,50], [122,60], [116,72], limbCol, 4.5) +
-            aBarbellEnd([114,34], [118,58], 10)}
+          : (isBwSq
+              ? aLine([118,38], [148,46], [122,62], [156,64], limbCol, 4.5)
+              : aLine([118,36], [112,50], [122,60], [116,72], limbCol, 4.5) +
+                aBarbellEnd([114,34], [118,58], 10))}
         <line x1="74" y1="36" x2="74" y2="78" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
-      cap = isCabSq ? "ケーブルゴブレットスクワット：胸前で抱え、深くしゃがみ押し上げる" : "スクワット（横から見た全身）：お尻を後ろへ引き、太もも水平までしゃがむ";
+      cap = isCabSq ? "ケーブルゴブレットスクワット：胸前で抱え、深くしゃがみ押し上げる" : (isBwSq ? "自重スクワット：腕でバランスを取り、太ももが水平以下になるまで深くしゃがむ" : "スクワット（横から見た全身）：お尻を後ろへ引き、太もも水平までしゃがむ");
       break;
 
     case "bulgarian_db":
+    case "bulgarian_bw":
     case "lunge_db":
-      // 横向き全身ブルガリアンスクワット／ランジ（後ろ足をベンチに乗せる・両手にダンベル）
-      const isBulg = key === "bulgarian_db";
+    case "lunge_bw":
+      // 横向き全身ブルガリアンスクワット／ランジ
+      const isBulg = key === "bulgarian_db" || key === "bulgarian_bw";
+      const isBwLeg = key === "bulgarian_bw" || key === "lunge_bw";
       svg = `${floor}
         ${isBulg ? `<rect x="44" y="88" width="38" height="26" rx="4" fill="${eqCol}"/>` : ""}
         ${aCircle([128,24], [134,46], 8, bodyCol)}
@@ -7203,7 +7483,7 @@ function buildExerciseAnimSvg(ex) {
         ${aCircle([132,76], [134,86], 7, col, "none", 0, "anim-muscle")}
         <!-- 腕とダンベル -->
         ${aLine([124,40], [126,74], [128,60], [128,94], limbCol, 4.5)}
-        ${aDumbbell([126,76], [128,96])}
+        ${isBwLeg ? "" : aDumbbell([126,76], [128,96])}
         <line x1="178" y1="36" x2="178" y2="78" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
       cap = isBulg ? "ブルガリアンスクワット：後ろ足をベンチに乗せ、前脚で深く上下する" : "ランジ：一歩大きく踏み出し、後ろ膝を床近くまで真下に落とす";
       break;
@@ -7458,17 +7738,152 @@ function buildExerciseAnimSvg(ex) {
       cap = "ケーブルクランチ：背骨を丸めて肘を膝へ近づけ、腹筋を強く収縮";
       break;
 
-    case "core_twist":
+    case "russian_twist":
+      // 床に体育座りで上体を45度後ろに倒し、足を浮かせて胸前で左右にひねる
       svg = `${floor}
-        <circle cx="120" cy="28" r="8" fill="${bodyCol}"/>
-        <line x1="120" y1="36" x2="120" y2="78" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
-        <line x1="120" y1="78" x2="108" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
-        <line x1="120" y1="78" x2="132" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
-        <ellipse cx="120" cy="64" rx="13" ry="8" fill="${col}" class="anim-muscle"/>
-        ${aLine([120,48], [84,56], [120,48], [156,56], limbCol, 5.5)}
-        ${aCircle([84,56], [156,56], 5, "#facc15")}
-        <line x1="84" y1="40" x2="156" y2="40" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
-      cap = "腹斜筋・体幹回旋：肋骨・脇腹を意識して左右へコントロール";
+        <circle cx="72" cy="54" r="8" fill="${bodyCol}"/>
+        <line x1="80" y1="62" x2="112" y2="102" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="112" y1="102" x2="146" y2="78" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="146" y1="78" x2="176" y2="94" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="96" cy="84" rx="10" ry="6" transform="rotate(50 96 84)" fill="${col}" class="anim-muscle"/>
+        ${aLine([86,70], [100,90], [86,70], [116,66], limbCol, 5)}
+        ${aLine([100,90], [112,96], [116,66], [130,58], limbCol, 5)}
+        ${aCircle([112,96], [130,58], 6, "#facc15")}
+        <path d="M108,104 Q134,88 136,56" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ロシアンツイスト：上体を45°後ろへ倒して足を浮かせ、胸前で左右に大きくひねる";
+      break;
+
+    case "side_bend":
+      // 立位で片手にダンベルを持ち、上体を真横に倒して起こす側屈動作
+      svg = `${floor}
+        <line x1="120" y1="74" x2="108" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        <line x1="120" y1="74" x2="132" y2="112" stroke="${bodyCol}" stroke-width="5.5" stroke-linecap="round"/>
+        ${aLine([120,74], [120,36], [120,74], [144,44], bodyCol, 6)}
+        ${aCircle([120,26], [152,36], 8, bodyCol)}
+        ${aCircle([112,60], [124,62], 6.5, col, "none", 0, "anim-muscle")}
+        <!-- 反対の手（腰/頭側） -->
+        ${aLine([112,42], [100,56], [136,42], [120,50], limbCol, 4.5)}
+        <!-- ダンベルを持つ腕（真下へ垂らす） -->
+        ${aLine([128,42], [134,82], [150,50], [156,90], limbCol, 5)}
+        ${aDumbbell([134,84], [156,92])}
+        <path d="M134,18 Q162,22 172,44" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "サイドベント：片手にダンベルを持ち、上体を真横に倒して反対側の脇腹で起こす";
+      break;
+
+    case "cable_woodchop":
+      // 立位で上段ケーブルから対角線下方向へ斜めに振り下ろす回旋動作
+      svg = `${floor}
+        <rect x="34" y="14" width="8" height="100" rx="2" fill="${eqCol}"/>
+        <circle cx="42" cy="22" r="3.5" fill="#facc15"/>
+        <circle cx="130" cy="28" r="8" fill="${bodyCol}"/>
+        <line x1="130" y1="36" x2="130" y2="76" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="130" y1="76" x2="116" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="130" y1="76" x2="144" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="130" cy="60" rx="11" ry="8" fill="${col}" class="anim-muscle"/>
+        ${aLine([42,22], [86,34], [42,22], [164,84], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([122,46], [86,34], [122,46], [164,84], limbCol, 5)}
+        ${aLine([138,46], [86,34], [138,46], [164,84], limbCol, 4.5)}
+        ${aCircle([86,34], [164,84], 5, "#facc15")}
+        <line x1="84" y1="48" x2="156" y2="92" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#ifArr)"/>`;
+      cap = "ケーブルウッドチョッパー：上段ケーブルから対角線下方向へ体幹をひねって振り下ろす";
+      break;
+
+    case "cable_pallof_press":
+      // 立位で横からのケーブル張力に耐えながら、胸前から真っ直ぐ前へ押し出す動作
+      svg = `${floor}
+        <rect x="34" y="16" width="8" height="98" rx="2" fill="${eqCol}"/>
+        <circle cx="42" cy="56" r="3.5" fill="#facc15"/>
+        <circle cx="114" cy="28" r="8" fill="${bodyCol}"/>
+        <line x1="114" y1="36" x2="114" y2="76" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="114" y1="76" x2="104" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <line x1="114" y1="76" x2="124" y2="112" stroke="${bodyCol}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="114" cy="60" rx="11" ry="10" fill="${col}" class="anim-muscle"/>
+        ${aLine([42,56], [126,56], [42,56], [174,56], "#94a3b8", 1.8, 'stroke-dasharray="4,2"')}
+        ${aLine([114,48], [112,62], [114,48], [144,54], limbCol, 5)}
+        ${aLine([112,62], [126,56], [144,54], [174,56], limbCol, 5)}
+        ${aCircle([126,56], [174,56], 5, "#facc15")}
+        <line x1="126" y1="38" x2="174" y2="38" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ケーブルパロフプレス：横からの張力に耐えて体幹を固定し、胸前から真っ直ぐ前へ押し出す";
+      break;
+
+    case "pike_pushup":
+      // 逆V字パイクプッシュアップ
+      svg = `${floor}
+        ${aLine([168,112], [124,42], [168,112], [124,48], bodyCol, 5.5)}
+        ${aLine([124,42], [86,74], [124,48], [76,94], bodyCol, 6)}
+        ${aCircle([74,80], [64,102], 7.5, bodyCol)}
+        ${aCircle([88,74], [80,92], 6.5, col, "none", 0, "anim-muscle")}
+        ${aLine([86,74], [90,94], [76,94], [100,98], limbCol, 5)}
+        ${aLine([90,94], [86,112], [100,98], [86,112], limbCol, 5)}
+        <line x1="48" y1="74" x2="48" y2="106" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "パイクプッシュアップ：お尻を高く上げた逆V字から、頭を床へ近づけて肩で押し返す";
+      break;
+
+    case "inverted_row":
+      // 斜め懸垂（バーの下に仰向けになり胸を引き上げる）
+      svg = `${floor}
+        <line x1="92" y1="42" x2="92" y2="114" stroke="${eqCol}" stroke-width="5"/>
+        <circle cx="92" cy="42" r="5" fill="#facc15"/>
+        ${aCircle([72,88], [74,56], 7.5, bodyCol)}
+        ${aLine([80,90], [184,110], [82,58], [184,110], bodyCol, 6)}
+        ${aCircle([104,95], [106,70], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([90,92], [92,68], [92,62], [106,58], limbCol, 5)}
+        ${aLine([92,68], [92,42], [106,58], [92,42], limbCol, 5)}
+        <line x1="54" y1="88" x2="54" y2="54" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "インバーテッドロウ（斜め懸垂）：身体を一直線に保ち、胸をバーへ引き上げる";
+      break;
+
+    case "bench_dips":
+      // ベンチディップス
+      svg = `${floor}
+        <rect x="44" y="70" width="44" height="44" rx="4" fill="${eqCol}"/>
+        ${aCircle([102,44], [102,66], 7.5, bodyCol)}
+        ${aLine([102,52], [106,82], [102,74], [106,102], bodyCol, 6)}
+        ${aLine([106,82], [178,110], [106,102], [178,110], bodyCol, 5.5)}
+        ${aCircle([96,62], [96,82], 6.5, col, "none", 0, "anim-muscle")}
+        ${aLine([102,56], [92,64], [102,78], [80,68], limbCol, 5)}
+        ${aLine([92,64], [84,70], [80,68], [84,70], limbCol, 5)}
+        <line x1="130" y1="54" x2="130" y2="86" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "ベンチディップス：ベンチに手を後ろ向きにつき、肘を後方へ曲げて上下する";
+      break;
+
+    case "reverse_crunch":
+      // 仰向けリバースクランチ（骨盤を丸めて持ち上げる）
+      svg = `${floor}
+        <circle cx="58" cy="104" r="7.5" fill="${bodyCol}"/>
+        <line x1="66" y1="106" x2="112" y2="106" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        ${aCircle([104,104], [102,94], 7, col, "none", 0, "anim-muscle")}
+        ${aLine([112,106], [140,86], [112,106], [104,76], limbCol, 5.5)}
+        ${aLine([140,86], [166,94], [104,76], [130,68], limbCol, 5)}
+        <path d="M148,78 Q132,58 106,64" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#ifArr)"/>`;
+      cap = "リバースクランチ：膝を曲げたまま骨盤を胸側へ丸め込み、下腹部を収縮";
+      break;
+
+    case "leg_raise":
+      // 仰向けレッグレイズ（脚を伸ばして上下）
+      svg = `${floor}
+        <circle cx="54" cy="104" r="7.5" fill="${bodyCol}"/>
+        <line x1="62" y1="106" x2="116" y2="106" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="102" cy="104" rx="11" ry="5" fill="${col}" class="anim-muscle"/>
+        ${aLine([116,106], [182,102], [116,106], [122,42], limbCol, 5.5)}
+        <path d="M178,92 Q170,56 134,42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "レッグレイズ：腰を床につけたまま両脚を揃えて上下にコントロール";
+      break;
+
+    case "bicycle_crunch":
+      // 仰向けバイシクルクランチ（対角の肘と膝を交互に近づける）
+      svg = `${floor}
+        <line x1="88" y1="106" x2="120" y2="106" stroke="${bodyCol}" stroke-width="6" stroke-linecap="round"/>
+        ${aLine([88,106], [68,84], [88,106], [74,80], bodyCol, 5.5)}
+        ${aCircle([62,76], [68,72], 7.5, bodyCol)}
+        <ellipse cx="104" cy="102" rx="12" ry="6" fill="${col}" class="anim-muscle"/>
+        <!-- 交互に伸び縮みする脚 -->
+        ${aLine([120,106], [112,78], [120,106], [176,96], limbCol, 5)}
+        ${aLine([120,106], [176,96], [120,106], [112,78], "#94a3b8", 4.5)}
+        <!-- 肘 -->
+        ${aLine([72,84], [100,78], [76,82], [96,86], limbCol, 4.5)}
+        <path d="M126,72 Q154,68 172,84" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-start="url(#ifArr)" marker-end="url(#ifArr)"/>`;
+      cap = "バイシクルクランチ：自転車を漕ぐように対角の肘と膝を交互に近づけてひねる";
       break;
 
     default: // crunch
@@ -8052,7 +8467,11 @@ function renderCalendar() {
   grid.innerHTML = "";
   const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
   const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
-  const today = todayStr(), plannedDate = appState.reminder.nextDate;
+  const today = todayStr();
+  const remCountMap = {};
+  normalizeReminders().forEach(r => {
+    remCountMap[r.date] = (remCountMap[r.date] || 0) + 1;
+  });
 
   for (let i = 0; i < firstDay; i++) {
     const empty = document.createElement("div"); empty.className = "cal-cell empty"; grid.appendChild(empty);
@@ -8060,14 +8479,18 @@ function renderCalendar() {
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = `${calViewYear}-${String(calViewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     const st = calcDayStats(appState.workouts[dateStr]);
-    const hasW = st.entriesCount > 0, isPlan = plannedDate === dateStr && !hasW;
+    const hasW = st.entriesCount > 0;
+    const remCnt = remCountMap[dateStr] || 0;
+    const isPlan = remCnt > 0;
     const cell = document.createElement("div");
     cell.className = "cal-cell" + (hasW ? " has-workout" : "") + (dateStr === today ? " is-today" : "") +
       (dateStr === calSelectedDate ? " is-selected" : "") + (isPlan ? " is-planned" : "");
     const dotsHtml = hasW
       ? st.parts.map(pk => `<span class="cal-dot" style="background:${(PARTS[pk] || PARTS.chest).color};"></span>`).join("")
-      : (isPlan ? `<span style="font-size:10px;color:var(--green);font-weight:800;">予定</span>` : "");
-    const volText = hasW ? (st.volume >= 1000 ? `${(st.volume / 1000).toFixed(1)}t` : `${st.volume}`) : "";
+      : (isPlan ? `<span style="font-size:10px;color:var(--green);font-weight:800;">予定${remCnt > 1 ? remCnt : ""}</span>` : "");
+    const volText = hasW
+      ? ((st.volume >= 1000 ? `${(st.volume / 1000).toFixed(1)}t` : `${st.volume}`) + (isPlan ? ` 📅` : ""))
+      : "";
     cell.innerHTML = `<div class="cal-day-num">${d}</div><div class="cal-dots">${dotsHtml}</div><div class="cal-vol">${volText}</div>`;
     cell.onclick = () => { calSelectedDate = dateStr; renderCalendar(); };
     grid.appendChild(cell);
@@ -8077,47 +8500,101 @@ function renderCalendar() {
 }
 
 function renderCalendarDetail() {
-  document.getElementById("calDetailTitle").textContent = `${calSelectedDate} の記録`;
+  document.getElementById("calDetailTitle").textContent = `${calSelectedDate} の予定・記録`;
   const body = document.getElementById("calDetailBody");
   const day = appState.workouts[calSelectedDate], st = calcDayStats(day);
+  const dayReminders = getRemindersByDate(calSelectedDate);
+
+  let html = `<div class="cal-rem-section">`;
+  if (dayReminders.length > 0) {
+    html += `<div style="font-size:12px;font-weight:800;color:#86efac;margin-bottom:6px;">📅 この日の筋トレ予定（${dayReminders.length}件）</div>`;
+    dayReminders.forEach(r => {
+      const partTags = (r.parts && r.parts.length > 0)
+        ? r.parts.map(k => `<span class="part-tag ${k}">${(PARTS[k] || PARTS.chest).label}</span>`).join(" ")
+        : `<span class="meta-badge">部位未定</span>`;
+      const isT = r.date === todayStr();
+      html += `
+        <div class="cal-rem-card${isT ? " is-today" : ""}">
+          <div class="rem-list-head">
+            <span class="rem-list-date">⏰ ${escHtml(r.time || "19:00")}</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">${partTags}</div>
+          </div>
+          ${r.note ? `<div style="font-size:11.5px;color:#e2e8f0;margin-bottom:4px;">📝 ${escHtml(r.note)}</div>` : ""}
+          <div class="rem-list-actions">
+            <button type="button" class="action-btn btn-secondary btn-small" data-calremedit="${r.id}">✏ 予定を編集</button>
+            <button type="button" class="action-btn btn-danger btn-small" data-calremdel="${r.id}">🗑 削除</button>
+            <button type="button" class="action-btn btn-primary btn-small" data-calremgcal="${r.id}">📅 Googleカレンダー登録</button>
+            <button type="button" class="action-btn btn-gold btn-small" data-calremics="${r.id}">📆 .ics保存</button>
+          </div>
+        </div>`;
+    });
+    html += `<button type="button" class="action-btn btn-teal btn-small" id="btnCalAddRemForDate">＋ この日にさらに予定を追加</button>`;
+  } else {
+    html += `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span class="note" style="margin:0;">この日に登録された筋トレ予定はありません。</span>
+        <button type="button" class="action-btn btn-green btn-small" id="btnCalAddRemForDate">＋ この日に予定を追加</button>
+      </div>`;
+  }
+  html += `</div>`;
 
   if (!day || st.entriesCount === 0) {
-    const isPlanned = appState.reminder.nextDate === calSelectedDate;
-    body.innerHTML = `<p class="note" style="margin:0;">${isPlanned ? "📅 次回の筋トレ予定日に設定されています。" : "この日のトレーニング記録はありません。"}</p>`;
-    return;
-  }
-  let html = `
-    <div class="summary-grid">
-      <div class="stat-pill"><div class="lbl">総負荷 / 平均RPE</div><div class="val">${st.volume.toLocaleString()} kg${st.avgRpe ? ` / RPE ${st.avgRpe}` : ""}</div></div>
-      <div class="stat-pill"><div class="lbl">当日体重 / 所要時間</div><div class="val">${day.bodyWeight ? day.bodyWeight + " kg" : "-"} / ${getLiveDurationSec(day) ? formatDurationJa(getLiveDurationSec(day)) : `${st.doneSets}/${st.setsCount}set`}</div></div>
-    </div>
-  `;
-  if (day.memo) html += `<p class="note" style="background:var(--surface-2);padding:8px 10px;border-radius:8px;color:var(--text);">📝 ${escHtml(day.memo)}</p>`;
-  day.entries.forEach(en => {
-    const pInfo = PARTS[en.part] || PARTS.chest;
-    const gripT = formatGripLabel(en);
-    const setSummary = (gripT ? `[${gripT}] ` : "") + en.sets.map(s => `${s.weight}kg×${s.reps}(RPE${s.rpe ?? 8}${s.neg ? "/🐢" : ""})${s.done ? "✓" : ""}`).join(" / ");
+    html += `<p class="note" style="margin:0;">この日のトレーニング記録はありません。</p>`;
+  } else {
     html += `
-      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:7px;">
-        <div style="font-size:13px;font-weight:800;margin-bottom:4px;">
-          <span class="part-tag ${en.part}">${pInfo.label}</span> ${escHtml(en.exerciseName)}
-        </div>
-        <div style="font-size:11px;color:#cbd5e1;">${setSummary}</div>
-        ${en.memo ? `<div style="font-size:11px;color:var(--text-muted);margin-top:3px;">メモ: ${escHtml(en.memo)}</div>` : ""}
-        ${en.aiMemo ? `<div style="font-size:11px;color:#ddd6fe;margin-top:4px;padding:4px 7px;background:rgba(167,139,250,0.12);border-radius:6px;white-space:pre-wrap;">🤖 AIメモ: ${escHtml(en.aiMemo)}</div>` : ""}
-      </div>`;
-  });
-  const cleanCalAi = extractDaySummaryOnly(day.aiSummary || "");
-  if (cleanCalAi) {
-    html += `
-      <div class="day-ai-summary-box" style="margin-top:8px;">
-        <div class="day-ai-summary-head">
-          <span>🤖 この日のAI分析総評（${escHtml(day.aiSummaryModel || "Gemini")}）</span>
-        </div>
-        <div class="day-ai-summary-body">${escHtml(cleanCalAi)}</div>
-      </div>`;
+      <div class="summary-grid">
+        <div class="stat-pill"><div class="lbl">総負荷 / 平均RPE</div><div class="val">${st.volume.toLocaleString()} kg${st.avgRpe ? ` / RPE ${st.avgRpe}` : ""}</div></div>
+        <div class="stat-pill"><div class="lbl">当日体重 / 所要時間</div><div class="val">${day.bodyWeight ? day.bodyWeight + " kg" : "-"} / ${getLiveDurationSec(day) ? formatDurationJa(getLiveDurationSec(day)) : `${st.doneSets}/${st.setsCount}set`}</div></div>
+      </div>
+    `;
+    if (day.memo) html += `<p class="note" style="background:var(--surface-2);padding:8px 10px;border-radius:8px;color:var(--text);">📝 ${escHtml(day.memo)}</p>`;
+    day.entries.forEach(en => {
+      const pInfo = PARTS[en.part] || PARTS.chest;
+      const gripT = formatGripLabel(en);
+      const setSummary = (gripT ? `[${gripT}] ` : "") + en.sets.map(s => `${s.weight}kg×${s.reps}(RPE${s.rpe ?? 8}${s.neg ? "/🐢" : ""})${s.done ? "✓" : ""}`).join(" / ");
+      html += `
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:7px;">
+          <div style="font-size:13px;font-weight:800;margin-bottom:4px;">
+            <span class="part-tag ${en.part}">${pInfo.label}</span> ${escHtml(en.exerciseName)}
+          </div>
+          <div style="font-size:11px;color:#cbd5e1;">${setSummary}</div>
+          ${en.memo ? `<div style="font-size:11px;color:var(--text-muted);margin-top:3px;">メモ: ${escHtml(en.memo)}</div>` : ""}
+          ${en.aiMemo ? `<div style="font-size:11px;color:#ddd6fe;margin-top:4px;padding:4px 7px;background:rgba(167,139,250,0.12);border-radius:6px;white-space:pre-wrap;">🤖 AIメモ: ${escHtml(en.aiMemo)}</div>` : ""}
+        </div>`;
+    });
+    const cleanCalAi = extractDaySummaryOnly(day.aiSummary || "");
+    if (cleanCalAi) {
+      html += `
+        <div class="day-ai-summary-box" style="margin-top:8px;">
+          <div class="day-ai-summary-head">
+            <span>🤖 この日のAI分析総評（${escHtml(day.aiSummaryModel || "Gemini")}）</span>
+          </div>
+          <div class="day-ai-summary-body">${escHtml(cleanCalAi)}</div>
+        </div>`;
+    }
   }
   body.innerHTML = html;
+
+  const btnAdd = document.getElementById("btnCalAddRemForDate");
+  if (btnAdd) btnAdd.onclick = () => startAddReminderForDate(calSelectedDate);
+  body.querySelectorAll("[data-calremedit]").forEach(btn => {
+    btn.onclick = () => startEditReminder(btn.dataset.calremedit);
+  });
+  body.querySelectorAll("[data-calremdel]").forEach(btn => {
+    btn.onclick = () => deleteReminderById(btn.dataset.calremdel);
+  });
+  body.querySelectorAll("[data-calremgcal]").forEach(btn => {
+    btn.onclick = () => {
+      const r = appState.reminders.find(x => x.id === btn.dataset.calremgcal);
+      if (r) openGoogleCalendarForReminder(r);
+    };
+  });
+  body.querySelectorAll("[data-calremics]").forEach(btn => {
+    btn.onclick = () => {
+      const r = appState.reminders.find(x => x.id === btn.dataset.calremics);
+      if (r) downloadIcsForReminder(r);
+    };
+  });
 }
 
 function renderRecentHistory() {
@@ -8207,6 +8684,65 @@ function renderRecoveryDaysConfig() {
   });
 }
 
+function resetReminderForm(prefillDate = "") {
+  editingReminderId = null;
+  document.getElementById("inpRemDate").value = prefillDate || "";
+  setRemTimeSelectors("19:00");
+  document.getElementById("inpRemNote").value = "";
+  document.querySelectorAll("#remPartChips .sel-chip").forEach(c => c.classList.remove("active"));
+  updateRemFormModeUI();
+}
+
+function updateRemFormModeUI() {
+  const editBanner = document.getElementById("remEditModeBanner");
+  const editText = document.getElementById("remEditModeText");
+  const saveBtn = document.getElementById("btnSaveReminder");
+  const editingObj = editingReminderId ? appState.reminders.find(r => r.id === editingReminderId) : null;
+  if (editingObj) {
+    if (editBanner) editBanner.style.display = "flex";
+    if (editText) editText.textContent = `✏ 編集中：${editingObj.date} ${editingObj.time || "19:00"}`;
+    if (saveBtn) saveBtn.textContent = "💾 予定を更新保存";
+  } else {
+    editingReminderId = null;
+    if (editBanner) editBanner.style.display = "none";
+    if (saveBtn) saveBtn.textContent = "💾 予定を追加保存";
+  }
+}
+
+function startEditReminder(remId) {
+  const r = appState.reminders.find(x => x.id === remId);
+  if (!r) return;
+  editingReminderId = r.id;
+  document.querySelector('.tab-btn[data-tab="remind"]').click();
+  document.getElementById("inpRemDate").value = r.date || "";
+  setRemTimeSelectors(r.time || "19:00");
+  document.getElementById("inpRemNote").value = r.note || "";
+  const pSet = new Set(r.parts || []);
+  document.querySelectorAll("#remPartChips .sel-chip").forEach(c => c.classList.toggle("active", pSet.has(c.dataset.rpart)));
+  updateRemFormModeUI();
+  document.getElementById("inpRemDate").scrollIntoView({ behavior: "smooth", block: "center" });
+  showToast(`${r.date} の予定を編集モードで開きました`, "info");
+}
+
+function startAddReminderForDate(dateStr) {
+  document.querySelector('.tab-btn[data-tab="remind"]').click();
+  resetReminderForm(dateStr);
+  document.getElementById("inpRemDate").scrollIntoView({ behavior: "smooth", block: "center" });
+  showToast(`${dateStr} の新規予定を作成できます`, "info");
+}
+
+function deleteReminderById(remId) {
+  const r = appState.reminders.find(x => x.id === remId);
+  if (!r) return;
+  pushUndo(`予定削除(${r.date})`);
+  appState.reminders = appState.reminders.filter(x => x.id !== remId);
+  if (editingReminderId === remId) resetReminderForm("");
+  normalizeReminders();
+  saveState();
+  renderAll();
+  showToast(`${r.date} の予定を削除しました`, "info");
+}
+
 function renderRemindTab() {
   document.getElementById("recoveryGrid").innerHTML = getPartRecoveryInfo().map(inf => {
     const pct = inf.hours === null ? 100 : Math.min(100, Math.round((inf.hours / inf.recMinH) * 100));
@@ -8226,54 +8762,100 @@ function renderRemindTab() {
     </div>`;
   }).join("");
   renderRecoveryDaysConfig();
+  updateRemFormModeUI();
 
-  const rem = appState.reminder;
-  document.getElementById("inpRemDate").value = rem.nextDate || "";
-  setRemTimeSelectors(rem.nextTime || "19:00");
-  document.getElementById("inpRemNote").value = rem.note || "";
-  const pSet = new Set(rem.parts || []);
-  document.querySelectorAll("#remPartChips .sel-chip").forEach(c => c.classList.toggle("active", pSet.has(c.dataset.rpart)));
+  const upcoming = getUpcomingReminders();
+  const heading = document.getElementById("remListHeading");
+  const container = document.getElementById("reminderListContainer");
+  if (heading) heading.textContent = `📅 登録済みの今後の予定一覧（${upcoming.length}件）`;
+  if (!container) return;
+
+  if (upcoming.length === 0) {
+    container.innerHTML = `<p class="note" style="margin:0;">今後の予定はまだ登録されていません。上のフォームから追加してください。</p>`;
+    return;
+  }
+
+  const today = todayStr();
+  container.innerHTML = upcoming.map(r => {
+    const diff = diffDays(r.date, today);
+    const diffBadge = diff === 0
+      ? `<span class="status-badge ready">今日！</span>`
+      : `<span class="meta-badge">あと${diff}日</span>`;
+    const partTags = (r.parts && r.parts.length > 0)
+      ? r.parts.map(k => `<span class="part-tag ${k}">${(PARTS[k] || PARTS.chest).label}</span>`).join(" ")
+      : `<span class="meta-badge">部位未定</span>`;
+    return `
+      <div class="rem-list-item${diff === 0 ? " is-today" : ""}">
+        <div class="rem-list-head">
+          <div class="rem-list-date">📅 ${escHtml(r.date)} ${escHtml(r.time || "19:00")} ${diffBadge}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">${partTags}</div>
+        </div>
+        ${r.note ? `<div style="font-size:11.5px;color:#e2e8f0;margin-bottom:4px;">📝 ${escHtml(r.note)}</div>` : ""}
+        <div class="rem-list-actions">
+          <button type="button" class="action-btn btn-secondary btn-small" data-remedit="${r.id}">✏ 編集</button>
+          <button type="button" class="action-btn btn-danger btn-small" data-remdel="${r.id}">🗑 削除</button>
+          <button type="button" class="action-btn btn-primary btn-small" data-remgcal="${r.id}">📅 Googleカレンダー</button>
+          <button type="button" class="action-btn btn-gold btn-small" data-remics="${r.id}">📆 .ics</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  container.querySelectorAll("[data-remedit]").forEach(btn => {
+    btn.onclick = () => startEditReminder(btn.dataset.remedit);
+  });
+  container.querySelectorAll("[data-remdel]").forEach(btn => {
+    btn.onclick = () => deleteReminderById(btn.dataset.remdel);
+  });
+  container.querySelectorAll("[data-remgcal]").forEach(btn => {
+    btn.onclick = () => {
+      const r = appState.reminders.find(x => x.id === btn.dataset.remgcal);
+      if (r) openGoogleCalendarForReminder(r);
+    };
+  });
+  container.querySelectorAll("[data-remics]").forEach(btn => {
+    btn.onclick = () => {
+      const r = appState.reminders.find(x => x.id === btn.dataset.remics);
+      if (r) downloadIcsForReminder(r);
+    };
+  });
 }
 
 function renderReminderHeaderAndBanner() {
-  const rem = appState.reminder;
-  const banner = document.getElementById("homeReminderBanner"), titleEl = document.getElementById("remBannerTitle"), subEl = document.getElementById("remBannerSub");
-  if (rem && rem.nextDate && diffDays(rem.nextDate, todayStr()) < 0) {
-    // 予定日を過ぎたら自動で空欄クリア（過ぎた予定のアナウンスが残り続けないようにする）
-    appState.reminder = { nextDate: "", nextTime: rem.nextTime || "19:00", parts: [], note: "" };
-    saveState();
-  }
-  const curRem = appState.reminder;
-  if (!curRem || !curRem.nextDate) {
-    banner.style.display = "flex";
-    banner.className = "reminder-banner";
-    titleEl.textContent = "次回の筋トレ予定は未設定です"; subEl.textContent = "リマインドタブから次回日程を設定できます";
-    return;
-  }
-  const diff = diffDays(curRem.nextDate, todayStr());
-  // v7: 筋トレ開始済み（1セット以上完了 or 経過時間スタート済み）なら当日リマインダーバナーを消す
-  const todayDay = appState.workouts[todayStr()];
-  const todayStats = calcDayStats(todayDay);
-  const startedToday = todayStats.doneSets > 0 || getLiveDurationSec(todayDay) > 0 || isSessionRunning(todayDay);
-  if (diff === 0 && startedToday) {
+  const banner = document.getElementById("homeReminderBanner");
+  const titleEl = document.getElementById("remBannerTitle");
+  const subEl = document.getElementById("remBannerSub");
+  if (!banner) return;
+
+  // 改修1: ジム集中モードON または トレーニング経過時間計測中は非表示
+  if (gymFocusMode || isSessionRunning(appState.workouts[activeDate])) {
     banner.style.display = "none";
     return;
   }
+
+  const upcoming = getUpcomingReminders();
   banner.style.display = "flex";
-  const partsStr = (rem.parts || []).map(k => (PARTS[k] || PARTS.chest).label).join("・") || "部位未定";
-  const timeStr = rem.nextTime ? ` ${rem.nextTime}` : "";
+  if (upcoming.length === 0) {
+    banner.className = "reminder-banner";
+    titleEl.textContent = "次回の筋トレ予定は未設定です";
+    subEl.textContent = "リマインドタブから次回日程を設定できます";
+    return;
+  }
+
+  const nextRem = upcoming[0];
+  const others = upcoming.length - 1;
+  const otherTxt = others > 0 ? ` ・ 他${others}件` : "";
+  const diff = diffDays(nextRem.date, todayStr());
+  const partsStr = (nextRem.parts || []).map(k => (PARTS[k] || PARTS.chest).label).join("・") || "部位未定";
+  const timeStr = nextRem.time ? ` ${nextRem.time}` : "";
+
   if (diff === 0) {
     banner.className = "reminder-banner is-today";
-    titleEl.textContent = `🔥 今日が筋トレ予定日です！（${partsStr}）`;
-    subEl.textContent = `予定時刻:${timeStr || " 未指定"}${rem.note ? " ｜ " + rem.note : ""}`;
-  } else if (diff > 0) {
-    banner.className = "reminder-banner";
-    titleEl.textContent = `📅 次回予定：${rem.nextDate}${timeStr}（あと${diff}日）`;
-    subEl.textContent = `予定部位：${partsStr}${rem.note ? " ｜ " + rem.note : ""}`;
+    titleEl.textContent = `🔥 今日が筋トレ予定日です！（${partsStr}${otherTxt}）`;
+    subEl.textContent = `予定時刻:${timeStr || " 未指定"}${nextRem.note ? " ｜ " + nextRem.note : ""}`;
   } else {
-    banner.className = "reminder-banner is-overdue";
-    titleEl.textContent = `⚠ 予定日（${rem.nextDate}）を${Math.abs(diff)}日過ぎています`;
-    subEl.textContent = `予定部位：${partsStr} — 記録するか次回予定を更新しましょう`;
+    banner.className = "reminder-banner";
+    titleEl.textContent = `📅 次回予定：${nextRem.date}${timeStr}（あと${diff}日${otherTxt}）`;
+    subEl.textContent = `予定部位：${partsStr}${nextRem.note ? " ｜ " + nextRem.note : ""}`;
   }
 }
 
@@ -8326,23 +8908,57 @@ function setRemTimeSelectors(timeStr) {
   });
 }
 
-function buildReminderEventFields() {
-  const dateVal = document.getElementById("inpRemDate").value || appState.reminder.nextDate;
-  if (!dateVal) return null;
-  const timeVal = getRemTimeFromSelectors();
-  const parts = Array.from(document.querySelectorAll("#remPartChips .sel-chip.active")).map(c => c.dataset.rpart);
-  const partsStr = (parts.length ? parts : (appState.reminder.parts || [])).map(k => PARTS[k].label).join("・") || "全身";
-  const noteVal = document.getElementById("inpRemNote").value.trim() || appState.reminder.note || "IronFlow からのトレーニングリマインダー";
+function buildReminderEventFieldsFromItem(item) {
+  if (!item || !item.date) return null;
+  const dateVal = item.date;
+  const timeVal = item.time || "19:00";
+  const partsStr = (Array.isArray(item.parts) && item.parts.length > 0)
+    ? item.parts.map(k => (PARTS[k] || PARTS.chest).label).join("・")
+    : "全身";
+  const noteVal = (item.note && String(item.note).trim()) ? String(item.note).trim() : "IronFlow からのトレーニングリマインダー";
   const [hh, mm] = timeVal.split(":");
-  const startDt = new Date(`${dateVal}T${hh}:${mm}:00`);
+  const startDt = new Date(`${dateVal}T${hh || "19"}:${mm || "00"}:00`);
   const endDt = new Date(startDt.getTime() + 60 * 60 * 1000);
   const fmt = (dt) => `${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,"0")}${String(dt.getDate()).padStart(2,"0")}T${String(dt.getHours()).padStart(2,"0")}${String(dt.getMinutes()).padStart(2,"0")}00`;
   return { dateVal, timeVal, partsStr, noteVal, startStr: fmt(startDt), endStr: fmt(endDt) };
 }
 
+function buildReminderEventFields() {
+  const dateVal = document.getElementById("inpRemDate").value || getUpcomingReminders()[0]?.date || "";
+  if (!dateVal) return null;
+  const timeVal = getRemTimeFromSelectors();
+  const parts = Array.from(document.querySelectorAll("#remPartChips .sel-chip.active")).map(c => c.dataset.rpart);
+  const noteVal = document.getElementById("inpRemNote").value.trim();
+  return buildReminderEventFieldsFromItem({ date: dateVal, time: timeVal, parts, note: noteVal });
+}
+
+function openGoogleCalendarForReminder(item) {
+  const ev = buildReminderEventFieldsFromItem(item);
+  if (!ev) { showToast("先に予定日を選択してください", "error"); return; }
+  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`💪 筋トレ（${ev.partsStr}）`)}&dates=${ev.startStr}/${ev.endStr}&details=${encodeURIComponent(ev.noteVal)}`;
+  window.open(url, "_blank", "noopener");
+  showToast("Googleカレンダーの予定作成画面を開きました", "info");
+}
+
+function downloadIcsForReminder(item) {
+  const ev = buildReminderEventFieldsFromItem(item);
+  if (!ev) { showToast("先に予定日を選択してください", "error"); return; }
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//IronFlowV6//JP", "BEGIN:VEVENT",
+    `DTSTART:${ev.startStr}`, `DTEND:${ev.endStr}`, `SUMMARY:💪 筋トレ（${ev.partsStr}）`,
+    `DESCRIPTION:${ev.noteVal.replace(/\n/g, "\\n")}`,
+    "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", "DESCRIPTION:筋トレ30分前です！", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"
+  ].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  a.download = `workout_${ev.dateVal}.ics`; a.click();
+  showToast(".icsをダウンロードしました。開いてカレンダーに追加してください");
+}
+
 function openGoogleCalendar() {
   const ev = buildReminderEventFields();
-  if (!ev) { showToast("先に次回予定日を選択してください", "error"); return; }
+  if (!ev) { showToast("先に予定日を選択してください", "error"); return; }
   const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`💪 筋トレ（${ev.partsStr}）`)}&dates=${ev.startStr}/${ev.endStr}&details=${encodeURIComponent(ev.noteVal)}`;
   window.open(url, "_blank", "noopener");
   showToast("Googleカレンダーの予定作成画面を開きました", "info");
@@ -8350,7 +8966,7 @@ function openGoogleCalendar() {
 
 function downloadIcsFile() {
   const ev = buildReminderEventFields();
-  if (!ev) { showToast("先に次回予定日を選択してください", "error"); return; }
+  if (!ev) { showToast("先に予定日を選択してください", "error"); return; }
   const ics = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//IronFlowV6//JP", "BEGIN:VEVENT",
     `DTSTART:${ev.startStr}`, `DTEND:${ev.endStr}`, `SUMMARY:💪 筋トレ（${ev.partsStr}）`,
@@ -8610,7 +9226,7 @@ function generateWorkoutReportImage(dateStr) {
     let todayBest1RM = 0, todayBestSet = null, todayBestEffW = 0;
     en.sets.forEach(s => {
       if (s.type === "warmup") return;
-      const effW = getEffectiveLoadWeight(ex, s.weight, bw);
+      const effW = getEffectiveLoadWeight(ex, s.weight, bw, en);
       const rm = calcEpley1RM(effW, Number(s.reps) || 0);
       if (rm > todayBest1RM) { todayBest1RM = rm; todayBestSet = s; todayBestEffW = effW; }
     });
@@ -8634,7 +9250,9 @@ function generateWorkoutReportImage(dateStr) {
       const t = s.type || "normal";
       if (t === "normal") normIdx++;
       const tag = t === "warmup" ? "[W]" : (t === "drop" ? "[D]" : `S${normIdx}`);
-      const wLabel = isAst ? `実${getEffectiveLoadWeight(ex, s.weight, bw)}kg(A${s.weight})` : `${s.weight}kg`;
+      const wLabel = isAst
+        ? `実${getEffectiveLoadWeight(ex, s.weight, bw, en)}kg(A${s.weight})`
+        : (isPushupExercise(ex) ? `実${getEffectiveLoadWeight(ex, s.weight, bw, en)}kg${Number(s.weight) > 0 ? `(+${s.weight})` : ""}` : `${s.weight}kg`);
       return `${tag} ${wLabel}×${formatSetRepsDisp(s)}(RPE${s.rpe ?? 8}${s.neg ? "/🐢" : ""})`;
     });
     // スマホ視認性重視：1行あたり2セットずつ配置して文字を大きく保つ
@@ -8926,7 +9544,7 @@ function getAllPRs() {
       en.sets.forEach(s => {
         if (s.type === "warmup") return; // ウォームアップはPR対象外
         const w = Number(s.weight) || 0, r = Number(s.reps) || 0;
-        const effW = getEffectiveLoadWeight(ex, w, bw);
+        const effW = getEffectiveLoadWeight(ex, w, bw, en);
         const rm = calcEpley1RM(effW, r);
         if (!prMap[en.exerciseId]) {
           prMap[en.exerciseId] = { exerciseId: en.exerciseId, name: en.exerciseName, part: en.part, maxWeight: effW, max1RM: rm, date: d };
@@ -9377,7 +9995,11 @@ function loadSampleData() {
       ]
     }
   };
-  appState.reminder = { nextDate: addDaysStr(t, 2), nextTime: "19:00", parts: ["back", "legs"], note: "背中・脚の日！" };
+  appState.reminders = [
+    { id: genId("rem"), date: addDaysStr(t, 2), time: "19:00", parts: ["back", "legs"], note: "背中・脚の日！" },
+    { id: genId("rem"), date: addDaysStr(t, 5), time: "18:30", parts: ["chest", "arms"], note: "ベンチプレス72.5kg挑戦！" }
+  ];
+  normalizeReminders();
   activeDate = t;
   saveState(); renderAll();
   showToast("v4サンプルデータ（体組成・W/D/SS含む）を読み込みました！");
@@ -9433,11 +10055,13 @@ function initEvents() {
   document.getElementById("btnToggleFocusMode").onclick = () => {
     gymFocusMode = !gymFocusMode;
     applyGymFocusModeUI();
+    renderReminderHeaderAndBanner();
     showToast(gymFocusMode ? "🎯 ジム集中モードをONにしました" : "📋 通常表示に戻しました", "info");
   };
   document.getElementById("btnQuickAddFromFocus").onclick = () => {
     gymFocusMode = false;
     applyGymFocusModeUI();
+    renderReminderHeaderAndBanner();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   document.getElementById("chkTimerAutoStart").onchange = (e) => {
@@ -9498,6 +10122,7 @@ function initEvents() {
     activeDate = e.target.value;
     ensureSessionTickLoop();
     updateSessionTimerUI();
+    renderReminderHeaderAndBanner();
     renderTodayEntries();
     updateRecommendationAndApply(true);
     renderReportAiStatus();
@@ -9865,22 +10490,50 @@ function initEvents() {
   document.querySelectorAll("#remTimeQuickChips .time-quick-chip").forEach(btn => {
     btn.onclick = () => setRemTimeSelectors(btn.dataset.qtime);
   });
+  document.getElementById("btnCancelRemEdit").onclick = () => {
+    resetReminderForm("");
+    showToast("編集をキャンセルしました", "info");
+  };
   document.getElementById("btnSaveReminder").onclick = () => {
     const nextDate = document.getElementById("inpRemDate").value;
-    const parts = Array.from(document.querySelectorAll("#remPartChips .sel-chip.active")).map(c => c.dataset.rpart);
-    pushUndo("リマインド保存");
     if (!nextDate) {
-      appState.reminder = { nextDate: "", nextTime: getRemTimeFromSelectors(), parts: [], note: "" };
-      saveState(); renderAll(); showToast("次回予定を空欄にしました", "info");
+      showToast("予定日を選択してください", "error");
       return;
     }
-    appState.reminder = { nextDate, nextTime: getRemTimeFromSelectors(), parts, note: document.getElementById("inpRemNote").value.trim() };
-    saveState(); renderAll(); showToast("次回リマインドを保存しました！");
+    const timeVal = getRemTimeFromSelectors();
+    const parts = Array.from(document.querySelectorAll("#remPartChips .sel-chip.active")).map(c => c.dataset.rpart);
+    const noteVal = document.getElementById("inpRemNote").value.trim();
+    if (!Array.isArray(appState.reminders)) appState.reminders = [];
+
+    if (editingReminderId) {
+      const idx = appState.reminders.findIndex(r => r.id === editingReminderId);
+      if (idx >= 0) {
+        pushUndo(`予定更新(${nextDate})`);
+        appState.reminders[idx] = { id: editingReminderId, date: nextDate, time: timeVal, parts, note: noteVal };
+        resetReminderForm("");
+        normalizeReminders();
+        saveState(); renderAll();
+        showToast(`${nextDate} の予定を更新しました！`);
+        return;
+      }
+    }
+
+    pushUndo(`予定追加(${nextDate})`);
+    appState.reminders.push({
+      id: genId("rem"),
+      date: nextDate,
+      time: timeVal,
+      parts,
+      note: noteVal
+    });
+    resetReminderForm("");
+    normalizeReminders();
+    saveState(); renderAll();
+    showToast(`${nextDate} の予定を追加しました！`);
   };
   document.getElementById("btnClearReminder").onclick = () => {
-    pushUndo("予定クリア");
-    appState.reminder = { nextDate: "", nextTime: appState.reminder?.nextTime || "19:00", parts: [], note: "" };
-    saveState(); renderAll(); showToast("次回の筋トレ予定を空欄にクリアしました", "info");
+    resetReminderForm("");
+    showToast("入力フォームをクリアしました", "info");
   };
   document.getElementById("btnOpenGoogleCal").onclick = openGoogleCalendar;
   document.getElementById("btnDownloadIcs").onclick = downloadIcsFile;
@@ -9931,6 +10584,9 @@ function initEvents() {
           if (!appState.recoveryDays || typeof appState.recoveryDays !== "object") {
             appState.recoveryDays = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
           }
+          syncPresetExercisesAndRenames();
+          normalizeReminders();
+          editingReminderId = null;
           saveState(); renderAll(); showToast("バックアップを復元しました！");
         }, "復元する");
       } catch (err) { showToast("JSONの読み込みに失敗しました", "error"); }
