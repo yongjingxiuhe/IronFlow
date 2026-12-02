@@ -362,11 +362,12 @@
   .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .ex-select-row {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
+    max-width: 100%;
   }
-  .form-row > *, .form-row-3 > *, .stepper-card, .set-input-wrap { min-width: 0; }
+  .form-row > *, .form-row-3 > *, .ex-select-row > *, .stepper-card, .set-input-wrap { min-width: 0; }
   input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
     width: 100%;
     max-width: 100%;
@@ -497,6 +498,9 @@
   /* スタイリッシュ種目ピッカー＆左右別回数入力＆APIキー伏字 */
   .ex-picker-trigger {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
     background: var(--bg);
     color: var(--text);
     border: 1px solid var(--border);
@@ -513,7 +517,29 @@
     min-height: 40px;
   }
   .ex-picker-trigger:active { border-color: var(--accent); background: var(--surface-2); }
-  .ex-picker-sub { font-size: 10.5px; font-weight: 700; color: var(--text-muted); margin-top: 1px; }
+  .ex-picker-name-scroll {
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    max-width: 100%;
+  }
+  .ex-picker-name-scroll::-webkit-scrollbar { height: 3px; }
+  .ex-picker-name-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  .ex-picker-sub {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .ex-picker-sub::-webkit-scrollbar { display: none; }
   .lr-reps-wrap {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2498,13 +2524,13 @@
           <div class="ex-select-row">
             <select id="selExercise" style="display:none;"></select>
             <button type="button" class="ex-picker-trigger" id="btnOpenExPicker">
-              <div style="min-width:0;flex:1;">
-                <div id="exPickerBtnName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">種目を選択…</div>
+              <div style="min-width:0;flex:1;overflow:hidden;">
+                <div id="exPickerBtnName" class="ex-picker-name-scroll">種目を選択…</div>
                 <div id="exPickerBtnMeta" class="ex-picker-sub"></div>
               </div>
-              <span style="color:var(--accent);font-size:12px;flex-shrink:0;">▼ 変更</span>
+              <span style="color:var(--accent);font-size:12px;flex-shrink:0;white-space:nowrap;">▼ 変更</span>
             </button>
-            <button class="action-btn btn-secondary btn-small" id="btnShowExGuide" style="height:40px;padding:0 12px;">📖 解説</button>
+            <button class="action-btn btn-secondary btn-small" id="btnShowExGuide" style="height:40px;padding:0 12px;white-space:nowrap;flex-shrink:0;">📖 解説</button>
           </div>
         </div>
 
@@ -3854,27 +3880,25 @@ function formatPushupOptionLabel(entry) {
   return `${incObj.short}・${handObj.short}`;
 }
 
-function normalizeReminders() {
-  if (!Array.isArray(appState.reminders)) appState.reminders = [];
-  // 既存の単一 appState.reminder から未移行データを自動移行
-  if (appState.reminder && appState.reminder.nextDate) {
-    const legacy = appState.reminder;
-    const legacyDate = String(legacy.nextDate || "").trim();
-    const legacyTime = legacy.nextTime || "19:00";
-    const legacyNote = legacy.note || "";
-    const alreadyExists = appState.reminders.some(r =>
-      r && r.date === legacyDate && (r.time || "19:00") === legacyTime && (r.note || "") === legacyNote
-    );
-    if (legacyDate && !alreadyExists && appState.reminders.length === 0) {
+function migrateLegacyReminderFromRaw(rawObj) {
+  if (!rawObj || Array.isArray(rawObj.reminders)) return;
+  if (rawObj.reminder && rawObj.reminder.nextDate) {
+    const legacyDate = String(rawObj.reminder.nextDate || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(legacyDate)) {
+      if (!Array.isArray(appState.reminders)) appState.reminders = [];
       appState.reminders.push({
         id: genId("rem"),
         date: legacyDate,
-        time: legacyTime,
-        parts: Array.isArray(legacy.parts) ? [...legacy.parts] : [],
-        note: legacyNote
+        time: rawObj.reminder.nextTime || "19:00",
+        parts: Array.isArray(rawObj.reminder.parts) ? [...rawObj.reminder.parts] : [],
+        note: String(rawObj.reminder.note || "")
       });
     }
   }
+}
+
+function normalizeReminders() {
+  if (!Array.isArray(appState.reminders)) appState.reminders = [];
   appState.reminders = appState.reminders
     .filter(r => r && r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
     .map(r => ({
@@ -3993,6 +4017,7 @@ function loadState() {
           appState.templates = deepClone(DEFAULT_TEMPLATES);
         }
         syncPresetExercisesAndRenames();
+        migrateLegacyReminderFromRaw(p);
         normalizeReminders();
         selectedGoal = appState.profile.defaultGoal || "hypertrophy";
         syncLatestBodyWeightToProfile();
@@ -8245,12 +8270,12 @@ function renderLibraryTab() {
     const row = document.createElement("div");
     row.className = "ex-master-item";
     row.innerHTML = `
-      <div style="flex:1;min-width:0;">
-        <div style="font-size:13px;font-weight:800;margin-bottom:2px;">
+      <div style="flex:1;min-width:0;overflow:hidden;">
+        <div class="ex-picker-name-scroll" style="font-size:13px;font-weight:800;margin-bottom:2px;">
           <span class="part-tag ${ex.part}">${pInfo.label}</span>
           ${escHtml(ex.name)}
         </div>
-        <div style="font-size:11px;color:var(--text-muted);">
+        <div class="ex-picker-name-scroll" style="font-size:11px;color:var(--text-muted);">
           ${escHtml(ex.equipment)} ／ ${escHtml(ex.type)} ／ ${escHtml(ex.subTarget || "")}
         </div>
       </div>
@@ -10585,6 +10610,7 @@ function initEvents() {
             appState.recoveryDays = { chest: 2, back: 2, shoulders: 1, legs: 2, arms: 1, abs: 1 };
           }
           syncPresetExercisesAndRenames();
+          migrateLegacyReminderFromRaw(parsed);
           normalizeReminders();
           editingReminderId = null;
           saveState(); renderAll(); showToast("バックアップを復元しました！");
